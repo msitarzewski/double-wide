@@ -1,0 +1,28 @@
+// The sign on the front page: a glass double-wide at dusk, live, in 3D. Also a small worked example of an embedded surface.
+import * as THREE from 'three';
+import { DoubleWide } from 'double-wide';
+import { Glass } from 'double-wide/glass';
+
+export async function trailer(canvas, page) {
+  await document.fonts?.load('100px Bungee').catch(() => {});
+  const dw = new DoubleWide({name: 'trailer', nearest: 5.6, canvas, embed: true, page}), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(62, 1, .3, 200); camera.position.set(0, 1.15, 7.4);
+  const kit = new Glass(scene, {low: '#e8875a', mid: '#ffc98a', high: '#2f8f94', sun: '#ffdf9a', sunSize: .7, lamp: .9, dust: 0}), home = new THREE.Group(); home.scale.setScalar(.84); home.position.y = -.1; scene.add(home);
+  const add = (geo, mat, x, y, z, to = home) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); to.add(m); return m; }, solid = (c, r = .8) => new THREE.MeshStandardMaterial({color: c, roughness: r}), lit = c => new THREE.MeshBasicMaterial({color: c, toneMapped: false});
+  const lawn = add(new THREE.CylinderGeometry(2.35, 2.2, .22, 64), solid('#5f9e4b', 1), 0, -1.36, 0); void lawn; for (let i = 0; i < 70; i++) { const a = i * 2.4, r = 2.2 * Math.sqrt((i + .5) / 70), t = add(new THREE.ConeGeometry(.03, .16, 4), solid(i % 3 ? '#74b257' : '#4d8a3e', 1), Math.cos(a) * r, -1.18, Math.sin(a) * r); t.rotation.z = Math.sin(i) * .3; }
+  // two halves, one seam: that is the whole joke
+  for (const [x, c] of [[-.79, '#34c3b4'], [.79, '#ff8a70']]) { add(kit.box(1.54, .92, 1.5, .1), kit.glass(c, {tint: .72, thick: .4, rim: .3, glow: .05}), x, -.62, 0); add(kit.box(1.64, .1, 1.64, .04), solid('#fff4dc', .6), x, -.1, 0); }
+  for (const [x, w] of [[-1.12, .36], [-.5, .36], [1.1, .5]]) { add(kit.box(w + .09, .42, .06, .02), solid('#fff4dc', .6), x, -.52, .76); add(new THREE.PlaneGeometry(w, .33), lit('#ffe9a6'), x, -.52, .795); add(kit.box(.025, .33, .02, .004), solid('#fff4dc'), x, -.52, .80); }
+  add(kit.box(.36, .7, .06, .02), solid('#c33f2b', .5), .42, -.73, .77); add(new THREE.SphereGeometry(.025, 12, 8), lit('#ffd76a'), .54, -.74, .82); add(kit.box(.6, .1, .34, .03), solid('#b98a5e'), .42, -1.13, .96); add(kit.box(.6, .1, .2, .03), solid('#a87a50'), .42, -1.2, 1.2);
+  // flamingos
+  const pink = kit.glass('#ff5f9e', {tint: .85, glow: .22, rim: .3}); for (const [x, z, s, r] of [[-1.35, 1.3, 1, .5], [-.72, 1.62, .8, -.4]]) { const f = new THREE.Group(); f.position.set(x, -1.25, z); f.scale.setScalar(s); f.rotation.y = r; home.add(f); const body = add(new THREE.SphereGeometry(.17, 20, 14), pink, 0, .5, 0, f); body.scale.set(1.35, .85, .8); add(new THREE.CylinderGeometry(.012, .012, .5, 6), solid('#3a3230'), .03, .24, 0, f); const neck = new THREE.CatmullRomCurve3([[.15, .54, 0], [.30, .66, 0], [.22, .82, 0], [.30, .95, 0], [.40, .90, 0]].map(p => new THREE.Vector3(...p))); add(new THREE.TubeGeometry(neck, 24, .035, 10), pink, 0, 0, 0, f); add(new THREE.ConeGeometry(.03, .12, 8), solid('#2b1d14'), .44, .84, 0, f).rotation.z = Math.PI * .92; }
+  // a string of lights and a roadside sign
+  const bulbs = []; for (let i = 0; i <= 12; i++) { const t = i / 12, x = -1.6 + 3.2 * t, y = .12 - .22 * Math.sin(t * Math.PI * 3) ** 2; const b = kit.glow(['#ffd36a', '#ff8fa6', '#9af0e0'][i % 3], .34, .9); b.position.set(x, y, .92); home.add(b); bulbs.push(b); }
+  const post = solid('#4a3a33', .7); for (const x of [-.95, .95]) add(new THREE.CylinderGeometry(.045, .045, 2.6, 12), post, x, .1, -1.0);
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 560; const c = cv.getContext('2d'); c.fillStyle = '#c33f2b'; c.fillRect(0, 0, 1024, 560); c.strokeStyle = '#ffe9b8'; c.lineWidth = 16; c.strokeRect(26, 26, 972, 508); c.fillStyle = '#fff1cd'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '208px Bungee, Impact, sans-serif'; c.fillText('DOUBLE', 512, 172, 900); c.fillStyle = '#ffd36a'; c.font = '236px Bungee, Impact, sans-serif'; c.fillText('WIDE', 512, 384, 860);
+  const face = new THREE.CanvasTexture(cv); face.colorSpace = THREE.SRGBColorSpace; face.anisotropy = 8; add(kit.box(2.5, 1.37, .14, .05), solid('#8f2b1d', .5), 0, 1.95, -1.0); add(new THREE.PlaneGeometry(2.4, 1.31), new THREE.MeshBasicMaterial({map: face, toneMapped: false}), 0, 1.95, -.925);
+  const rim = []; for (let i = 0; i < 26; i++) { const p = i / 26 * 7.74, q = p < 2.5 ? [p - 1.25, .69] : p < 3.87 ? [1.25, .69 - (p - 2.5)] : p < 6.37 ? [1.25 - (p - 3.87), -.69] : [-1.25, -.69 + (p - 6.37)], b = kit.glow('#ffe7a0', .22, .9); b.position.set(q[0], 1.95 + q[1], -.88); home.add(b); rim.push(b); }
+  for (let i = 0; i < 26; i++) { const s = kit.glow('#fff3cf', .16 + Math.random() * .2, .7); s.position.set((Math.random() - .5) * 34, 5 + Math.random() * 20, -34 - Math.random() * 20); scene.add(s); }
+  let on = true, t = 0, last = performance.now(); new IntersectionObserver(e => { on = e[0].isIntersecting; }).observe(canvas); let mx = 0; addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; });
+  const draw = dt => { t += dt; home.rotation.y = dw.calm ? -.25 : Math.sin(t * .35) * .42 + mx * .3; rim.forEach((b, i) => { b.material.opacity = dw.calm ? .8 : (i + Math.floor(t * 5)) % 3 ? .95 : .25; }); bulbs.forEach((b, i) => { b.material.opacity = dw.calm ? .8 : .7 + .3 * Math.sin(t * 2 + i); }); kit.update(dt); dw.render(scene, camera); };
+  const loop = now => { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; if (on && !dw.frozen) draw(dt); }; requestAnimationFrame(loop); return Object.assign(dw, {draw});
+}

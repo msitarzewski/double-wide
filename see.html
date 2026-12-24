@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How to see it · Double Wide</title>
+<meta name="description" content="How to see 3D on an ordinary screen by relaxing your eyes, and what to do if you cannot.">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/style.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.js", "double-wide": "./double-wide.js", "double-wide/glass": "./glass.js"}}</script>
+</head>
+<body>
+<nav><div class="wrap"><a class="name" href="index.html">Double Wide</a><a href="index.html">Games</a><a href="see.html" aria-current=page>How to see it</a><a href="make.html">Make one</a><a href="engines.html">Engines</a><a href="story.html">The story</a><a href="https://github.com/msitarzewski/double-wide">GitHub</a></div></nav>
+<div class="siding"></div>
+<main class="wrap page"><h1>How to see it</h1><p class="lead">You need two working eyes and about a minute of patience. If you ever got a Magic Eye poster to work, you already know how.</p>
+<div class="two"><ol class="steps"><li><div><b>Sit back</b><span>About an arm’s length from the screen, with your head level.</span></div></li><li><div><b>Look through the screen</b><span>Pretend it’s a window and look at something far behind it. The two pictures drift and become three.</span></div></li><li><div><b>Watch the middle one</b><span>Don’t chase it. Let it come into focus by itself. When it does, it turns solid.</span></div></li><li><div><b>Look around in it</b><span>Once it holds, you can look anywhere inside the picture. It gets easier every time.</span></div></li></ol>
+<div><div class="porch"><canvas aria-label="Two pictures of a small glass mobile home, one for each eye, to practise on"></canvas></div><div class="controls"><button class="button quiet" data-do="smaller">Smaller</button><button class="button quiet" data-do="bigger">Bigger</button><button class="button quiet" data-do="cross" aria-pressed="false">I cross my eyes</button><button class="button quiet" data-do="flat" aria-pressed="false">Flat</button></div><p class="how">What you choose here is remembered in the games.</p></div></div>
+<h2>If it won’t come</h2><p><b>Make it smaller.</b> Relaxed eyes can point straight ahead but not outwards, so matching points can’t be farther apart than your eyes are, about 6 cm. A web page can’t tell how big your screen is, so it guesses. On a large monitor, start small.</p><p><b>Start close.</b> Put your nose near the screen so everything blurs, then drift back slowly without refocusing.</p><p><b>If near and far look swapped,</b> you’re crossing your eyes instead of relaxing them. That’s fine, and some people find it easier. Press <b>I cross my eyes</b> and the pictures trade places. The picture can be much bigger that way.</p>
+<h2>If it never comes</h2><p>Some people don’t see depth this way, often because one eye does most of the work. Every game has a flat view: press <b>F</b>.</p><div class="note"><p>It shouldn’t hurt. If your eyes ache or you feel queasy, stop, look out of a window, and make the picture smaller next time.</p></div>
+<h2>Keys in every game</h2><div class="scroll"><table><tr><th>What</th><th>Key</th><th>Xbox controller</th></tr><tr><td>Picture size</td><td>+ and −, or the wheel</td><td>D-pad up and down</td></tr><tr><td>Space between the pictures</td><td>Comma and period</td><td>Bumpers</td></tr><tr><td>Amount of depth</td><td>[ and ]</td><td>D-pad left and right</td></tr><tr><td>Swap for crossed eyes</td><td>X</td><td>X</td></tr><tr><td>Flat view</td><td>F</td><td></td></tr><tr><td>Sound</td><td>M</td><td>View</td></tr><tr><td>Pause</td><td>P or Esc</td><td>Menu</td></tr><tr><td>The eye lesson again</td><td>H, when not playing</td><td></td></tr></table></div>
+<h2>Old trick, new use</h2><p>People have looked at pairs of pictures this way since the 1800s, and stereogram posters made it a craze in the 1990s. Others have made stereo games you can play with bare eyes too, such as <a href="https://bililun.itch.io/stereoscopic-exploration">Stereoscopic Exploration</a>. Double Wide packages the parts that make it comfortable, so anyone can build on it.</p></main>
+<footer><div class="wrap"><p>Double Wide is free to use, change and sell under the <a href="https://github.com/msitarzewski/double-wide/blob/main/LICENSE">MIT licence</a>. Built on <a href="https://threejs.org">three.js</a>.</p><p>Your agent should read <a href="https://github.com/msitarzewski/double-wide/blob/main/AGENTS.md">AGENTS.md</a>.</p></div></footer>
+<script type="module">
+import { trailer } from './site/trailer.js';
+const c = document.querySelector('.porch canvas');
+trailer(c, getComputedStyle(document.documentElement).getPropertyValue('--cream').trim()).then(dw => { window.porch = dw; 
+  const say = () => { document.querySelector('[data-do=cross]').setAttribute('aria-pressed', dw.view.crossed); document.querySelector('[data-do=flat]').setAttribute('aria-pressed', dw.view.flat); }; say();
+  document.querySelectorAll('[data-do]').forEach(b => b.addEventListener('click', () => { const v = dw.view, d = {smaller: -10, bigger: 10}[b.dataset.do]; if (d) { if (v.crossed) v.wide = Math.max(130, Math.min(900, (v.wide || dw.panel.w / dw.panel.dpr) + d)); else { v.sized = true; v.step = Math.max(130, Math.min(460, v.step + d)); } } if (b.dataset.do === 'cross') v.crossed = !v.crossed; if (b.dataset.do === 'flat') v.flat = !v.flat; dw._keep(); say(); }));
+ }).catch(e => { console.error(e); c.replaceWith(Object.assign(document.createElement('p'), {className: 'how', textContent: 'The live picture needs WebGL 2, which this browser does not have.'})); });
+</script>
+</body>
+</html>

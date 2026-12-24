@@ -1,0 +1,10 @@
+# Double Wide
+
+> Real 3D games on an ordinary screen, with no glasses: two pictures side by side, one per eye. A small three.js library with a checker that measures whether the 3D is right. MIT licence.
+
+- [Guide for agents](https://msitarzewski.github.io/double-wide/AGENTS.md): how to make a game, the rules, the whole API
+- [Smallest complete game](https://msitarzewski.github.io/double-wide/start/index.html): copy this
+- [Library source](https://msitarzewski.github.io/double-wide/double-wide.js)
+- [Glass source](https://msitarzewski.github.io/double-wide/glass.js)
+- [Other engines](https://msitarzewski.github.io/double-wide/engines.html): the maths, Godot, Unity
+- [Repository](https://github.com/msitarzewski/double-wide)

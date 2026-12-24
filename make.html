@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Make one · Double Wide</title>
+<meta name="description" content="Ask a coding agent for a 3D game that needs no glasses. The kit does the 3D and measures whether it is right.">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/style.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.js", "double-wide": "./double-wide.js", "double-wide/glass": "./glass.js"}}</script>
+</head>
+<body>
+<nav><div class="wrap"><a class="name" href="index.html">Double Wide</a><a href="index.html">Games</a><a href="see.html">How to see it</a><a href="make.html" aria-current=page>Make one</a><a href="engines.html">Engines</a><a href="story.html">The story</a><a href="https://github.com/msitarzewski/double-wide">GitHub</a></div></nav>
+<div class="siding"></div>
+<main class="wrap page"><h1>Make one</h1><p class="lead">Give this to a coding agent, with your own idea in the first sentence.</p>
+<div class="say" id="prompt">Make me a game where I’m a bird and I poop on things for points. Use Double Wide for 3D: github.com/msitarzewski/double-wide</div><button class="button" id="copy">Copy that</button>
+<h2>What your agent gets</h2><div class="two"><div><h3>A guide written for it</h3><p><a href="https://github.com/msitarzewski/double-wide/blob/main/AGENTS.md">AGENTS.md</a> has the steps, the rules that keep the 3D intact, and the whole API on one page.</p><h3>The hard parts, done</h3><p>Two views, comfortable depth, words that hang in the scene, sound, every kind of input, and the title, pause and game over screens. The agent writes the game.</p></div><div><h3>A way to check itself</h3><p>A screenshot can’t show an agent whether the depth works. So <code>check.mjs</code> plays the game, measures the depth, and says what to change.</p><h3>Seven games to read</h3><p>A bat and ball, a rival, a grid, waves of enemies, free flight, falling blocks, and things to catch and dodge. Most ideas are close to one of them. An agent made the last one, <a href="games/bee-line/">Bee Line</a>, from a single sentence.</p></div></div>
+<h2>The checker</h2><pre><span class="g">ok</span>    nothing flat lies over the picture
+<span class="r">FAIL</span>  something is uncomfortably close in 57% of the moments sampled
+      → Eyes cannot hold that for long. Raise nearest from 5 to about 9.1,
+        or keep things farther from the camera.
+<span class="g">ok</span>    words are big enough to read
+<span class="g">ok</span>    2.7 ms to draw both eyes, 132 draw calls
+<span class="w">warn</span>  random player: best score 0 in 30 s, 7 game overs, the first after 4.2 s
+      → A beginner may lose before their eyes have settled. Start gentler.</pre><p>It also saves pictures: the title, a few moments of play, the ending, and a map of the depth.</p>
+<h2>By hand</h2><p>It’s ordinary <a href="https://threejs.org">three.js</a>. This is the shape of every game:</p><pre>import * as THREE from 'three';
+import { DoubleWide } from 'double-wide';
+
+const dw = new DoubleWide({name: 'my-game', title: 'My Game', nearest: 5});
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, .3, 200);
+camera.position.z = 5;                       // the player is at z = 0, the world runs away down minus z
+
+dw.run({
+  scene, camera,
+  reset() { /* a fresh round */ },
+  update(dt, input) {
+    player.position.x = input.point.x * 1.2;   // mouse, keys, touch and controller, all the same
+    if (input.pressed) drop();
+    dw.text('score', score, {x: -1, y: .97, align: 'left'});   // words hang in the scene
+    if (lives === 0) dw.over(score);
+  },
+});</pre><p>Copy the <a href="https://github.com/msitarzewski/double-wide/tree/main/start">start folder</a> for a complete one you can play. <code>node pack.mjs games/my-game out/my-game</code> makes a copy you can put on any web host.</p>
+<h2>What makes it work</h2><div class="scroll"><table><tr><th>Rule</th><th>Why</th></tr><tr><td>Panels no wider than your eyes are apart</td><td>Relaxed eyes can’t point outwards. The picture grows taller instead of wider.</td></tr><tr><td>The farthest point moves 9.2% of a panel, never more</td><td>That’s the most depth that fits behind the screen.</td></tr><tr><td>Near things come forward by about half that</td><td>It adds depth without spreading your eyes any farther.</td></tr><tr><td>Every word has a place in the scene</td><td>Flat text on top breaks the effect at once.</td></tr><tr><td>It grows slowly while you play</td><td>Eyes that have locked on will follow a slow change.</td></tr></table></div></main>
+<footer><div class="wrap"><p>Double Wide is free to use, change and sell under the <a href="https://github.com/msitarzewski/double-wide/blob/main/LICENSE">MIT licence</a>. Built on <a href="https://threejs.org">three.js</a>.</p><p>Your agent should read <a href="https://github.com/msitarzewski/double-wide/blob/main/AGENTS.md">AGENTS.md</a>.</p></div></footer>
+<script>document.getElementById('copy').addEventListener('click', async e => { try { await navigator.clipboard.writeText(document.getElementById('prompt').textContent); e.target.textContent = 'Copied'; } catch { getSelection().selectAllChildren(document.getElementById('prompt')); e.target.textContent = 'Selected. Now copy it'; } });</script>
+</body>
+</html>

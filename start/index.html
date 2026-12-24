@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Ring Catch · Double Wide</title>
+<link rel="icon" href="../site/icon.svg" type="image/svg+xml">
+<script type="importmap">{"imports": {"three": "../vendor/three.module.js", "double-wide": "../double-wide.js", "double-wide/glass": "../glass.js"}}</script>
+</head>
+<body>
+<script type="module">
+// The smallest complete game. Copy this folder to games/<name>/, change every ../ above to ../../, and make it yours.
+import * as THREE from 'three';
+import { DoubleWide } from 'double-wide';
+import { Glass } from 'double-wide/glass';
+
+const NEAR = 5;                                                     // the closest thing is 5 units from the camera
+const dw = new DoubleWide({name: 'ring-catch', title: 'Ring Catch', tagline: 'Catch the beads.', nearest: NEAR, controls: [['Move', 'mouse or arrows', 'stick']]});
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, .3, 200);
+camera.position.z = NEAR;                                           // so the player lives at z = 0, and far away is minus z
+const kit = new Glass(scene, {low: '#1b1230', mid: '#6b3b73', high: '#1b2350', sun: '#ffb27a', dust: 30});
+
+const ring = new THREE.Mesh(new THREE.TorusGeometry(.5, .11, 20, 48), kit.glass('#9ff0ff', {tint: .5, rim: .4})); scene.add(ring);
+const beads = Array.from({length: 7}, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(.2, 24, 16), kit.glass('#ffcf5a', {tint: .8, glow: .2})); scene.add(m); return m; });
+let score, lives, speed;
+const send = (m, z) => m.position.set((Math.random() - .5) * 2.2, (Math.random() - .5) * 4.6, z);
+
+dw.run({
+  scene, camera,
+  reset() { score = 0; lives = 3; speed = 5; beads.forEach((m, i) => send(m, -34 - i * 5)); },
+  update(dt, input) {
+    speed += dt * .08; ring.position.set(input.point.x * 1.2, input.point.y * 2.4, 0); ring.rotation.z += dt;
+    for (const m of beads) {
+      m.position.z += speed * dt; if (m.position.z < 0) continue;     // it has reached the player
+      if (Math.hypot(m.position.x - ring.position.x, m.position.y - ring.position.y) < .55) { score++; kit.shatter(m.position, '#ffcf5a'); dw.sfx('glass', {at: m.position, freq: 440 + score * 12}); dw.buzz(50); }
+      else { lives--; dw.sfx('thud', {at: m.position}); }
+      send(m, -28);
+    }
+    dw.text('score', score, {x: -1, y: .97, align: 'left'}); dw.text('lives', '●'.repeat(Math.max(0, lives)), {x: 1, y: .97, align: 'right', size: .06});
+    kit.update(dt); if (lives <= 0) dw.over(score);
+  },
+  state: () => ({score, lives}),                                    // for check.mjs
+  bot() { const m = [...beads].sort((a, b) => b.position.z - a.position.z)[0]; return {point: {x: m.position.x / 1.2, y: m.position.y / 2.4}}; },
+});
+</script>
+</body>
+</html>

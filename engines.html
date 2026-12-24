@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Engines · Double Wide</title>
+<meta name="description" content="Use Double Wide with three.js, Godot, Unity, or any engine that has two cameras.">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/style.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.js", "double-wide": "./double-wide.js", "double-wide/glass": "./glass.js"}}</script>
+</head>
+<body>
+<nav><div class="wrap"><a class="name" href="index.html">Double Wide</a><a href="index.html">Games</a><a href="see.html">How to see it</a><a href="make.html">Make one</a><a href="engines.html" aria-current=page>Engines</a><a href="story.html">The story</a><a href="https://github.com/msitarzewski/double-wide">GitHub</a></div></nav>
+<div class="siding"></div>
+<main class="wrap page"><h1>Engines</h1><p class="lead">Any engine that can put two cameras on one screen can do this. The numbers are the same everywhere.</p>
+<div class="scroll"><table><tr><th>Engine</th><th>What you get</th><th>Tested?</th></tr><tr><td>three.js</td><td>Everything: views, input, words, sound, lesson, checker</td><td>Yes. Depth is within 0.02% of a panel of the maths.</td></tr><tr><td>Godot 4</td><td>The two views and sizing in real millimetres</td><td>Yes, in 4.7 on a Mac with the Compatibility renderer. Within 0.01%.</td></tr><tr><td>Unity</td><td>The two views and sizing in real millimetres</td><td>Not yet. It’s the same maths, but nobody has run it. Please tell us how it goes.</td></tr></table></div>
+<h2>three.js</h2><p>This is the main library. Start with <a href="make.html">Make one</a>. To put a live 3D picture inside an ordinary page, like the trailer on the front page, turn the game parts off:</p><pre>const dw = new DoubleWide({name: 'porch', nearest: 5, canvas, embed: true});
+requestAnimationFrame(function loop() { requestAnimationFrame(loop); dw.render(scene, camera); });</pre>
+<h2>Godot 4</h2><p>Copy <a href="https://github.com/msitarzewski/double-wide/blob/main/engines/godot/double_wide.gd">double_wide.gd</a> into your project. It adds two viewports that share your scene. To see it working first, open the <a href="https://github.com/msitarzewski/double-wide/tree/main/engines/godot">engines/godot folder</a> in Godot and press Play.</p><pre>var dw := DoubleWide.new()
+dw.camera = $Camera3D      # the camera you already have
+dw.nearest = 5.0           # how far the closest thing is from it
+add_child(dw)</pre><p>Use <code>Label3D</code> for words, about <code>nearest</code> away from the camera. Godot knows how many pixels make a millimetre, so <code>step_mm</code> is a real size: 50 is an easy start, and 58 is about the limit for relaxed eyes.</p>
+<h2>Unity</h2><p>Copy <a href="https://github.com/msitarzewski/double-wide/blob/main/engines/unity/DoubleWide.cs">DoubleWide.cs</a> into your project and put it on the main camera. Use 3D TextMeshPro for words, not a screen-space canvas.</p><pre>// on your main camera
+var dw = gameObject.AddComponent&lt;DoubleWide&gt;();
+dw.nearest = 5f;</pre>
+<h2>Anything else</h2><p>Draw your scene twice, with these cameras. <code>nearest</code> is how far the closest thing is.</p><pre>plane  = 1.5 × nearest                 where the screen sits in your world
+width  = 2 × tan(fov / 2) × aspect     how much you see across, at distance 1
+gap    = 0.092 × plane × width         how far apart the two cameras are
+
+left camera   gap / 2 to the left      both face straight ahead, never turned in
+right camera  gap / 2 to the right
+near edge     shifted by  -offset × near / plane     so both look through one window</pre><p>Then lay out the two panels:</p><div class="scroll"><table><tr><th>What</th><th>How much</th></tr><tr><td>One panel to the next</td><td>50 mm at first. Up to about 58 once eyes have locked.</td></tr><tr><td>Empty strip between them</td><td>About 7 mm. It keeps the ghost pictures on either side out of the way.</td></tr><tr><td>Panel shape</td><td>1.95 times as tall as it is wide</td></tr><tr><td>Left picture</td><td>For the left eye. Swap the two for crossed eyes.</td></tr></table></div>
+<h3>Check yours</h3><p>Put coloured balls at known distances and find each one in both pictures. A ball at distance <code>z</code> should sit this much farther right in the right picture, as a share of a panel’s width:</p><pre>shift = 9.2% × (1 − plane / z)</pre><p>With <code>nearest</code> at 4.9, a ball at 4.9 should give −4.6%, one at 7.35 should give 0, and one at 200 should give +8.86%.</p>
+<h2>Where the ideas come from</h2><p>Keeping depth in a comfortable range as a game moves is a studied problem. <a href="https://studios.disneyresearch.com/2011/12/12/oscam-optimized-stereoscopic-camera-control-for-interactive-3d/">OSCAM</a>, from Disney Research in 2011, does it automatically and is worth reading.</p></main>
+<footer><div class="wrap"><p>Double Wide is free to use, change and sell under the <a href="https://github.com/msitarzewski/double-wide/blob/main/LICENSE">MIT licence</a>. Built on <a href="https://threejs.org">three.js</a>.</p><p>Your agent should read <a href="https://github.com/msitarzewski/double-wide/blob/main/AGENTS.md">AGENTS.md</a>.</p></div></footer>
+
+</body>
+</html>

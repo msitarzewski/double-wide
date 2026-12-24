@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double Wide: 3D games with no glasses</title>
+<meta name="description" content="Seven arcade games in real 3D on the screen you already have. No glasses, no headset. Free and open source.">
+<link rel="icon" href="site/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="site/style.css">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.js", "double-wide": "./double-wide.js", "double-wide/glass": "./glass.js"}}</script>
+</head>
+<body>
+<nav><div class="wrap"><a class="name" href="index.html">Double Wide</a><a href="index.html" aria-current=page>Games</a><a href="see.html">How to see it</a><a href="make.html">Make one</a><a href="engines.html">Engines</a><a href="story.html">The story</a><a href="https://github.com/msitarzewski/double-wide">GitHub</a></div></nav>
+<div class="siding"></div>
+<header class="wrap hero">
+<div><h1>Real 3D. No glasses.</h1><p>Seven arcade games on the screen you already have. Relax your eyes, and the two pictures turn into one solid place.</p><div class="go"><a class="button" href="#games">Play something</a><a class="button quiet" href="see.html">Show me how to see it</a></div></div>
+<div><div class="porch"><canvas aria-label="Two pictures of a small glass mobile home at dusk with flamingos on the lawn, one for each eye"></canvas></div><p class="how">This is live. Look through it, as if at something far behind the screen, until two trailers become three. Watch the middle one.</p></div>
+</header>
+<section class="lot" id="games"><div class="wrap"><h2>The lot</h2><p>The first game you open teaches your eyes the trick, then checks that it worked. Mouse, keys, touch or an Xbox controller. The pictures below are 3D too.</p><div class="games">
+<a class="game" href="games/breakpane/"><div class="window"><img src="site/shots/breakpane.webp" width="652" height="584" alt="" loading="lazy"></div><div><h3>Breakpane</h3><p>Smash a wall of stained glass, three panes deep.</p></div></a>
+<a class="game" href="games/rally/"><div class="window"><img src="site/shots/rally.webp" width="652" height="584" alt="" loading="lazy"></div><div><h3>Rally</h3><p>Table tennis down a long glass hall. Swipe to bend the ball.</p></div></a>
+<a class="game" href="games/coil/"><div class="window"><img src="site/shots/coil.webp" width="652" height="584" alt="" loading="lazy"></div><div><h3>Coil</h3><p>A glass snake that can also swim in and out.</p></div></a>
+<a class="game" href="games/here-they-come/"><div class="window"><img src="site/shots/here-they-come.webp" width="652" height="584" alt="" loading="lazy"></div><div><h3>Here They Come</h3><p>Ranks of glass creatures march out of the distance.</p></div></a>
+<a class="game" href="games/rock-garden/"><div class="window"><img src="site/shots/rock-garden.webp" width="652" height="584" alt="" loading="lazy"></div><div><h3>Rock Garden</h3><p>Fly through tumbling jewels and split them.</p></div></a>
+<a class="game" href="games/deep-stack/"><div class="window"><img src="site/shots/deep-stack.webp" width="652" height="584" alt="" loading="lazy"></div><div><h3>Deep Stack</h3><p>Falling blocks, dropped down a well.</p></div></a>
+<a class="game wide" href="games/bee-line/"><div class="window"><img src="site/shots/bee-line.webp" width="652" height="584" alt="" loading="lazy"></div><div><h3>Bee Line</h3><p>Pollinate the flowers. Dodge the rain.</p><p class="made">An agent made this one in about five minutes, from one sentence:</p><p class="ask">“Make me a game where I’m a bee and I pollinate flowers for points while dodging raindrops. Use Double Wide for 3D.”</p></div></a>
+</div></div></section>
+<section class="wrap"><h2>Now ask for your own</h2><p class="lead">Double Wide is made for coding agents. Say what you want, and give yours the link.</p><div class="say">“Make me a game where I’m a bird and I poop on things for points. Use Double Wide for 3D.”</div><p>An agent can’t see depth, so the kit comes with a checker that plays the game and measures whether the 3D is right.</p><div class="go"><a class="button" href="make.html">How that works</a><a class="button quiet" href="engines.html">Use another engine</a></div></section>
+<footer><div class="wrap"><p>Double Wide is free to use, change and sell under the <a href="https://github.com/msitarzewski/double-wide/blob/main/LICENSE">MIT licence</a>. Built on <a href="https://threejs.org">three.js</a>.</p><p>Your agent should read <a href="https://github.com/msitarzewski/double-wide/blob/main/AGENTS.md">AGENTS.md</a>.</p></div></footer>
+<script type="module">
+import { trailer } from './site/trailer.js';
+const c = document.querySelector('.porch canvas');
+trailer(c, getComputedStyle(document.documentElement).getPropertyValue('--cream').trim()).then(dw => { window.porch = dw;  }).catch(e => { console.error(e); c.replaceWith(Object.assign(document.createElement('p'), {className: 'how', textContent: 'The live picture needs WebGL 2, which this browser does not have.'})); });
+</script>
+</body>
+</html>

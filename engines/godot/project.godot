@@ -1,0 +1,14 @@
+; Open this folder in Godot 4 and press Play. To use Double Wide in your own project you only need double_wide.gd.
+config_version=5
+
+[application]
+config/name="Double Wide demo"
+run/main_scene="res://demo.tscn"
+
+[display]
+window/size/viewport_width=1200
+window/size/viewport_height=860
+window/dpi/allow_hidpi=true
+
+[rendering]
+renderer/rendering_method="gl_compatibility"

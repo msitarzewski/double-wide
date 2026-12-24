@@ -1,0 +1,6 @@
+.check/
+.DS_Store
+out/
+.godot/
+*.import
+*.uid
