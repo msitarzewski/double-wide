@@ -42,7 +42,7 @@ export class DoubleWide {
     this.overlay = new THREE.Scene(); this._labels = new Map(); this._boardKey = '';
     if (this.o.embed) return;   // just the surface: call render(scene, camera) yourself, inside any page
     this.input = new Input(this); this.sound = new Sound(this);
-    if (this.o.home) this._corner();
+    if (this.o.home) this._back();
     globalThis.__doubleWide = this;   // what check.mjs talks to
   }
 
@@ -94,7 +94,7 @@ export class DoubleWide {
       else if (this.state === 'pause') { if (go || i.hit('KeyP') || i.hit('Escape')) this.state = 'play'; }
       else { g.attract?.(dt); if (go && this._since > .5) this.start(); }
     }
-    if (this._link) { const show = this.state !== 'play'; this._link.style.opacity = show ? .75 : 0; this._link.style.pointerEvents = show ? 'auto' : 'none'; } this.canvas.style.cursor = this.state === 'play' || this.state === 'lesson' ? 'none' : 'default';
+    for (const a of this._links || []) { const show = this.state !== 'play'; a.style.opacity = show ? .75 : 0; a.style.visibility = show ? 'visible' : 'hidden'; } this.canvas.style.cursor = this.state === 'play' || this.state === 'lesson' ? 'none' : 'default';
     this._board(); i.done(); if (!this._skip) this.render(g.scene, g.camera);
   }
   start() { this.score = 0; this.newBest = false; this._labels.forEach((_, id) => this.text(id, null)); this.game.reset?.(); this.state = 'play'; this.input.forget(); }
@@ -115,9 +115,10 @@ export class DoubleWide {
   _layout() {
     const r = this.canvas.getBoundingClientRect(), v = this.view, p = this.panel, dpr = Math.min(globalThis.devicePixelRatio || 1, 3), W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr));
     if (p.W !== W || p.H !== H) { this.renderer.setSize(W, H, false); p.W = W; p.H = H; }
-    const room = r.height - 16, half = (r.width - 8) / 2 - 10, w = Math.max(40, v.flat ? Math.min(room / TALL, r.width - 16) : v.crossed ? Math.min(v.wide || room / TALL, half - v.margin) : Math.min(v.step, half + 10) - v.margin), h = Math.min(room, w * TALL);
+    const room = r.height - (v.flat && this._links ? 84 : 16), half = (r.width - 8) / 2 - 10, w = Math.max(40, v.flat ? Math.min(room / TALL, r.width - 16) : v.crossed ? Math.min(v.wide || room / TALL, half - v.margin) : Math.min(v.step, half + 10) - v.margin), h = Math.min(room, w * TALL);
     p.dpr = dpr; p.w = Math.round(w * dpr); p.h = Math.round(h * dpr); p.y = Math.round((H - p.h) / 2);
     const apart = v.flat ? 0 : Math.round((w + v.margin * (v.crossed ? 2 : 1)) * dpr), x0 = Math.round((W - apart - p.w) / 2); p.x = v.crossed && !v.flat ? [x0 + apart, x0] : [x0, x0 + apart];
+    if (this._links) { const low = p.y / dpr, under = low >= 38, key = [r.left, r.bottom, low, under, v.flat, ...p.x].join(); if (key !== this._linked) { this._linked = key; this._links.forEach((a, k) => { a.style.display = k && (v.flat || !under) ? 'none' : ''; a.style.left = under ? r.left + (p.x[k] + p.w / 2) / dpr + 'px' : r.left + 12 + 'px'; a.style.top = under ? r.bottom - low + 4 + 'px' : r.bottom - 40 + 'px'; a.style.transform = under ? 'translateX(-50%)' : 'none'; }); } }
   }
   /** The camera for one eye. side runs from -0.5 (left) to 0.5 (right); 0 is the point between them. */
   _eye(eye, camera, side) {
@@ -174,7 +175,8 @@ export class DoubleWide {
     this._deal();
   }
   _deal() { const L = this._learn, plane = FOCUS * this._near, z = d => plane / (1 - d / FAR); L.near = Math.floor(Math.random() * 4); L.far = (L.near + 1 + Math.floor(Math.random() * 3)) % 4; L.pick = -1; L.z = [0, 1, 2, 3].map(k => k === L.near ? z(-.06) : k === L.far ? z(.055) : plane); }
-  _corner() { const a = document.body.appendChild(document.createElement('a')); a.href = this.o.home; a.textContent = '← All games'; a.dataset.doubleWide = 'corner'; a.style.cssText = `position:fixed;left:20px;bottom:16px;font:600 15px ${this.o.font};color:${this.o.ink};text-decoration:none;transition:opacity .3s`; this._link = a; }
+  /** The way back: one link under each picture, the same distance apart as the pictures, so relaxed eyes see a single one. In a corner if there is no room underneath. */
+  _back() { this._links = [0, 1].map(k => { const a = document.body.appendChild(document.createElement('a')); a.href = this.o.home; a.textContent = '← All games'; a.dataset.doubleWide = 'back'; a.style.cssText = `position:fixed;padding:7px 12px;font:600 15px/20px ${this.o.font};color:${this.o.ink};text-decoration:none;white-space:nowrap;transition:opacity .3s,visibility .3s`; if (k) { a.tabIndex = -1; a.setAttribute('aria-hidden', 'true'); } return a; }); }
 
   // ---- for check.mjs: step the game by hand and measure the depth that was really drawn ------------------------
   step(dt, fake, draw = true) { this.manual = true; this._skip = !draw; this.input.fake = fake || null; this.tick(dt); this._skip = false; }

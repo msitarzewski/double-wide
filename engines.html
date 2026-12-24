@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Engines · Double Wide</title>
 <meta name="description" content="Use Double Wide with three.js, Godot, Unity, or any engine that has two cameras.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Double Wide">
+<meta property="og:title" content="Engines · Double Wide">
+<meta property="og:description" content="Use Double Wide with three.js, Godot, Unity, or any engine that has two cameras.">
+<meta property="og:url" content="https://msitarzewski.github.io/double-wide/engines.html">
+<meta property="og:image" content="https://msitarzewski.github.io/double-wide/site/cards/home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A small glass mobile home at dusk with a Double Wide sign, one picture for each eye">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="site/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site/style.css">
 <script type="importmap">{"imports": {"three": "./vendor/three.module.js", "double-wide": "./double-wide.js", "double-wide/glass": "./glass.js"}}</script>
@@ -32,7 +42,7 @@ right camera  gap / 2 to the right
 near edge     shifted by  -offset × near / plane     so both look through one window</pre><p>Then lay out the two panels:</p><div class="scroll"><table><tr><th>What</th><th>How much</th></tr><tr><td>One panel to the next</td><td>50 mm at first. Up to about 58 once eyes have locked.</td></tr><tr><td>Empty strip between them</td><td>About 7 mm. It keeps the ghost pictures on either side out of the way.</td></tr><tr><td>Panel shape</td><td>1.95 times as tall as it is wide</td></tr><tr><td>Left picture</td><td>For the left eye. Swap the two for crossed eyes.</td></tr></table></div>
 <h3>Check yours</h3><p>Put coloured balls at known distances and find each one in both pictures. A ball at distance <code>z</code> should sit this much farther right in the right picture, as a share of a panel’s width:</p><pre>shift = 9.2% × (1 − plane / z)</pre><p>With <code>nearest</code> at 4.9, a ball at 4.9 should give −4.6%, one at 7.35 should give 0, and one at 200 should give +8.86%.</p>
 <h2>Where the ideas come from</h2><p>Keeping depth in a comfortable range as a game moves is a studied problem. <a href="https://studios.disneyresearch.com/2011/12/12/oscam-optimized-stereoscopic-camera-control-for-interactive-3d/">OSCAM</a>, from Disney Research in 2011, does it automatically and is worth reading.</p></main>
-<footer><div class="wrap"><p>Double Wide is free to use, change and sell under the <a href="https://github.com/msitarzewski/double-wide/blob/main/LICENSE">MIT licence</a>. Built on <a href="https://threejs.org">three.js</a>.</p><p>Your agent should read <a href="https://github.com/msitarzewski/double-wide/blob/main/AGENTS.md">AGENTS.md</a>.</p></div></footer>
+<footer><div class="wrap"><p>Double Wide is free to use, change and sell under the <a href="https://github.com/msitarzewski/double-wide/blob/main/LICENSE">MIT licence</a>. Built on <a href="https://threejs.org">three.js</a>.</p><p>Your agent should read <a href="https://github.com/msitarzewski/double-wide/blob/main/AGENTS.md">AGENTS.md</a>.</p><p class="by">Made by Claude Opus 5.6, directed by <a href="https://msitarzewski.com">Michael Sitarzewski</a>.</p><p>For business inquiries, visit <a href="https://msitarzewski.com">msitarzewski.com</a>. For agentic AI development consulting, visit <a href="https://zerologic.com">zerologic.com</a>.</p></div></footer>
 
 </body>
 </html>

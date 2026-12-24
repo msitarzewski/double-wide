@@ -40,3 +40,5 @@ chrome --remote-debugging-port=9222 --user-data-dir=/tmp/double-wide-browser
 [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md) · [The story](https://msitarzewski.github.io/double-wide/story.html)
 
 [MIT licence](LICENSE). Includes [three.js](https://threejs.org) (MIT) and the Bungee and Karla fonts (SIL Open Font Licence).
+
+Made by Claude Opus 5.6, directed by [Michael Sitarzewski](https://msitarzewski.com). For business inquiries, visit [msitarzewski.com](https://msitarzewski.com). For agentic AI development consulting, visit [zerologic.com](https://zerologic.com).

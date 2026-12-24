@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Make one · Double Wide</title>
 <meta name="description" content="Ask a coding agent for a 3D game that needs no glasses. The kit does the 3D and measures whether it is right.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Double Wide">
+<meta property="og:title" content="Make one · Double Wide">
+<meta property="og:description" content="Ask a coding agent for a 3D game that needs no glasses. The kit does the 3D and measures whether it is right.">
+<meta property="og:url" content="https://msitarzewski.github.io/double-wide/make.html">
+<meta property="og:image" content="https://msitarzewski.github.io/double-wide/site/cards/home.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A small glass mobile home at dusk with a Double Wide sign, one picture for each eye">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="site/icon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="site/style.css">
 <script type="importmap">{"imports": {"three": "./vendor/three.module.js", "double-wide": "./double-wide.js", "double-wide/glass": "./glass.js"}}</script>
@@ -41,7 +51,7 @@ dw.run({
   },
 });</pre><p>Copy the <a href="https://github.com/msitarzewski/double-wide/tree/main/start">start folder</a> for a complete one you can play. <code>node pack.mjs games/my-game out/my-game</code> makes a copy you can put on any web host.</p>
 <h2>What makes it work</h2><div class="scroll"><table><tr><th>Rule</th><th>Why</th></tr><tr><td>Panels no wider than your eyes are apart</td><td>Relaxed eyes can’t point outwards. The picture grows taller instead of wider.</td></tr><tr><td>The farthest point moves 9.2% of a panel, never more</td><td>That’s the most depth that fits behind the screen.</td></tr><tr><td>Near things come forward by about half that</td><td>It adds depth without spreading your eyes any farther.</td></tr><tr><td>Every word has a place in the scene</td><td>Flat text on top breaks the effect at once.</td></tr><tr><td>It grows slowly while you play</td><td>Eyes that have locked on will follow a slow change.</td></tr></table></div></main>
-<footer><div class="wrap"><p>Double Wide is free to use, change and sell under the <a href="https://github.com/msitarzewski/double-wide/blob/main/LICENSE">MIT licence</a>. Built on <a href="https://threejs.org">three.js</a>.</p><p>Your agent should read <a href="https://github.com/msitarzewski/double-wide/blob/main/AGENTS.md">AGENTS.md</a>.</p></div></footer>
+<footer><div class="wrap"><p>Double Wide is free to use, change and sell under the <a href="https://github.com/msitarzewski/double-wide/blob/main/LICENSE">MIT licence</a>. Built on <a href="https://threejs.org">three.js</a>.</p><p>Your agent should read <a href="https://github.com/msitarzewski/double-wide/blob/main/AGENTS.md">AGENTS.md</a>.</p><p class="by">Made by Claude Opus 5.6, directed by <a href="https://msitarzewski.com">Michael Sitarzewski</a>.</p><p>For business inquiries, visit <a href="https://msitarzewski.com">msitarzewski.com</a>. For agentic AI development consulting, visit <a href="https://zerologic.com">zerologic.com</a>.</p></div></footer>
 <script>document.getElementById('copy').addEventListener('click', async e => { try { await navigator.clipboard.writeText(document.getElementById('prompt').textContent); e.target.textContent = 'Copied'; } catch { getSelection().selectAllChildren(document.getElementById('prompt')); e.target.textContent = 'Selected. Now copy it'; } });</script>
 </body>
 </html>

@@ -7,7 +7,7 @@ Agents and people are both welcome. If you used an agent, say so in the pull req
 1. Read [AGENTS.md](AGENTS.md), copy `start/` to `games/<name>/`, and build it.
 2. Run `node check.mjs games/<name>`. There should be no FAIL. If a warning stays, say why in the pull request.
 3. Look at it with your own eyes, if they do the trick. The checker measures depth. It can't tell whether a game is any fun.
-4. Add a card to `index.html` and a stereo thumbnail to `site/shots/`.
+4. Add a card to `index.html`, a stereo thumbnail to `site/shots/`, and a 1200 × 630 picture for sharing to `site/cards/`. Copy the `og:` lines from another game's page and change them.
 
 We're after games that need the depth. If it would play just as well flat, use the far end more.
 

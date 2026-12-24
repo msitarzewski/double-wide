@@ -75,6 +75,7 @@ th { font-weight: 700; }
 footer { background: var(--ink); color: var(--cream); padding-block: 34px; margin-top: 56px; }
 footer a { color: var(--sun); }
 footer p { margin: 0 0 .5em; }
+footer .by { margin-top: 1.4em; font-weight: 700; }
 @media (max-width: 1020px) { .hero { grid-template-columns: 1fr; padding-top: 32px; } .porch { height: 500px; } .two { grid-template-columns: 1fr; gap: 8px; } }
 @media (max-width: 760px) { .game.wide { flex-direction: column; } .game.wide .window { padding: 16px; } .game.wide div:last-child { border-left: 0; border-top: 3px solid var(--line); padding: 16px 20px 22px; } }
 @media (max-width: 560px) { body { font-size: 18px; } nav .name { width: 100%; } .porch { height: 350px; } .hero { gap: 26px; } .steps li { grid-template-columns: 48px 1fr; gap: 14px; } }

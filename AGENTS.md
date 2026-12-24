@@ -55,7 +55,7 @@ Those files change as the library does. For anything you publish, use `pack.mjs`
 | `controls` | `[[what, 'mouse or keys', 'controller'], ...]` for the title and pause cards. |
 | `page`, `ink`, `accent`, `card`, `font` | Colours around the panels, of words, of highlights, of cards; and the font. |
 | `depthStick` | `true` gives a controller's left stick to depth: forward goes away, back comes towards you, and the right stick steers. Good when all three directions matter, as in `coil`. Without it both sticks steer and the triggers do depth. |
-| `home` | A link shown in the corner when not playing. |
+| `home` | A link back, shown under the pictures when not playing. |
 | `lesson` | `false` skips the first-time eye lesson. Leave it on. |
 | `canvas`, `embed` | Draw into your own canvas. With `embed: true` there is no game loop or input: call `dw.render(scene, camera)` yourself. |
 
