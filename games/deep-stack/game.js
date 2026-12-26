@@ -4,7 +4,7 @@ import { DoubleWide } from 'double-wide';
 import { Glass } from 'double-wide/glass';
 
 const NX = 4, NY = 6, ND = 8, S = .68, NEAR = 5.2, LAYER = ['#c57bff', '#7a8cff', '#46b7ee', '#4fd6a5', '#a9dd5a', '#ffd24f', '#ff9f4a', '#ff6f61'], PIECES = [[[0, 0], [1, 0], [2, 0]], [[0, 0], [1, 0], [0, 1]], [[0, 0], [1, 0], [2, 0], [0, 1]], [[0, 0], [1, 0], [2, 0], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0]]];
-const dw = new DoubleWide({name: 'deep-stack', title: 'Deep Stack', tagline: 'Fill a layer to break it.', nearest: NEAR, home: '../../', page: '#081417', accent: '#ffd24f', controls: [['Move', 'mouse or arrows', 'stick'], ['Drop', 'click or space', 'A'], ['Turn', 'right-click or E', 'B or RT'], ['Tip', 'Q', 'LT']]});
+const dw = new DoubleWide({name: 'deep-stack', title: 'Deep Stack', tagline: 'Fill a layer to break it.', nearest: NEAR, home: '../../', page: '#081417', accent: '#ffd24f', controls: [['Move', 'mouse or arrows', 'stick'], ['Drop', 'click or space', 'A', 'hold'], ['Turn', 'right-click or E', 'B or RT', 'tap the right'], ['Tip', 'Q', 'LT', 'tap the left']]});
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, .3, 200); camera.position.z = NEAR;
 const kit = new Glass(scene, {low: '#04161c', mid: '#0d4350', high: '#071a24', sun: '#7fe6e0', sunSize: .8, dust: 20, dustColor: '#9fc6cc', dustBox: [34, 38, 26, 14]});
 scene.add(kit.court(NX * S, NY * S, ND * S, '#cfe6e4', {hoops: ND, strength: .5}));
@@ -38,10 +38,10 @@ function draw(dt) {
 dw.run({
   scene, camera, reset,
   update(dt, input) {
-    const s = input.step, touch = input.device === 'touch'; if (s.x) slide(s.x, 0); if (s.y) slide(0, s.y);
-    if (input.device === 'mouse' && !input.fake) { const w = size(g.c, 0), h = size(g.c, 1), X = Math.round((input.point.x + 1) / 2 * (NX - w)), Y = Math.round((input.point.y + 1) / 2 * (NY - h)); if (X !== g.x) slide(Math.sign(X - g.x), 0); if (Y !== g.y) slide(0, Math.sign(Y - g.y)); }
+    const s = input.step, touch = input.device === 'touch' && !input.fake; if (!touch) { if (s.x) slide(s.x, 0); if (s.y) slide(0, s.y); }
+    if ((touch || input.device === 'mouse') && !input.fake) { const w = size(g.c, 0), h = size(g.c, 1), X = Math.round((input.point.x + 1) / 2 * (NX - w)), Y = Math.round((input.point.y + 1) / 2 * (NY - h)); if (X !== g.x) slide(Math.sign(X - g.x), 0); if (Y !== g.y) slide(0, Math.sign(Y - g.y)); }
     if (input.altPressed || s.z > 0) turn(spin); if (s.z < 0) turn(tip);
-    let fall = input.pressed && !touch; if (touch) { if (input.fire) { g.hold += dt; if (g.hold > .38 && g.hold < 9) { fall = true; g.hold = 9; } } else { if (g.hold > 0 && g.hold <= .38 && !s.x && !s.y) turn(spin); g.hold = 0; } }   // on a phone: swipe to move, tap to turn, hold to drop
+    let fall = input.pressed && !touch; if (touch) { if (input.fire && !input.moved) { g.hold += dt; if (g.hold > .38 && g.hold < 9) { fall = true; g.hold = 9; } } else { if (input.tapped && g.hold <= .38) turn(input.side < 0 ? tip : spin); if (!input.fire) g.hold = 0; } }   // on a phone: tilt or drag to move, tap to turn, hold to drop
     if (fall) { const d = drop(g.c, g.x, g.y, g.d); g.score += d - g.d; g.d = d; g.show.d = d; land(); } else if ((g.t += dt) >= pace()) { g.t = 0; if (free(g.c, g.x, g.y, g.d + 1)) g.d++; else land(); }
     if (dw.state === 'play') draw(dt);
   },

@@ -4,7 +4,7 @@ import { DoubleWide } from 'double-wide';
 import { Glass } from 'double-wide/glass';
 
 const NX = 6, NY = 11, NZ = 7, S = .5, NEAR = 5.4, INK = '#143a2c', D = NZ * S;
-const dw = new DoubleWide({name: 'coil', title: 'Coil', tagline: 'Eat, grow, mind your tail.', nearest: NEAR, home: '../../', page: '#dfe7d2', ink: INK, accent: '#c2402a', card: 'rgba(248,248,236,.92)', depthStick: true, controls: [['Steer', 'arrows or swipe', 'R stick'], ['Go in', 'E or click', 'L stick ↑'], ['Come out', 'Q or shift', 'L stick ↓']]});
+const dw = new DoubleWide({name: 'coil', title: 'Coil', tagline: 'Eat, grow, mind your tail.', nearest: NEAR, home: '../../', page: '#dfe7d2', ink: INK, accent: '#c2402a', card: 'rgba(248,248,236,.92)', depthStick: true, controls: [['Steer', 'arrows or swipe', 'R stick', 'tilt or swipe'], ['Go in', 'E or click', 'L stick ↑', 'tap the right'], ['Come out', 'Q or shift', 'L stick ↓', 'tap the left']]});
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, .3, 200); camera.position.z = NEAR;
 const kit = new Glass(scene, {low: '#9fb98c', mid: '#e9ecd3', high: '#b8d8cf', sun: '#fff0b8', sunSize: 1.2, lamp: .9, dust: 26, dustColor: '#8fae7c', dustBox: [30, 34, 26, 12]});
 scene.add(kit.court(NX * S, NY * S, D, '#5e7f64', {hoops: 7, strength: .55}));
@@ -35,8 +35,8 @@ dw.run({
   scene, camera, reset,
   update(dt, input) {
     if (g.dead) { if ((g.dead -= dt) <= 0) { g.dead = 0; dw.over(g.score, 'All in pieces'); } draw(dt); return; }
-    const s = input.step; if (s.x) turn([s.x, 0, 0]); else if (s.y) turn([0, s.y, 0]); if (s.z) turn([0, 0, s.z]); if (input.pressed) turn([0, 0, 1]); if (input.altPressed) turn([0, 0, -1]);
-    if (!g.off) { if (input.step.x || input.step.y || input.step.z || input.pressed) g.off = true; else { dw.text('go', 'Steer to start', {y: -.62, size: .1}); draw(dt); return; } dw.text('go', null); }   // nothing moves until you do
+    const s = input.step; if (s.x) turn([s.x, 0, 0]); else if (s.y) turn([0, s.y, 0]); if (s.z) turn([0, 0, s.z]); if (input.tapped) turn([0, 0, input.side < 0 ? -1 : 1]); if (input.altPressed) turn([0, 0, -1]);
+    if (!g.off) { if (input.step.x || input.step.y || input.step.z || input.tapped) g.off = true; else { dw.text('go', 'Steer to start', {y: -.62, size: .1}); draw(dt); return; } dw.text('go', null); }   // nothing moves until you do
     if ((g.t += dt) >= pace()) { g.t = 0; move(); } draw(dt);
   },
   attract(dt) { draw(dt); },

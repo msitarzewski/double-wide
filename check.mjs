@@ -1,15 +1,16 @@
 #!/usr/bin/env node
 // Plays a Double Wide game and says, in numbers, whether the 3D is right. You cannot see depth in a screenshot; this can measure it.
-//   node check.mjs games/breakpane [--seconds 60] [--at 5,20,45] [--browser http://127.0.0.1:9222] [--json]
+//   node check.mjs games/breakpane [--seconds 60] [--at 5,20,45] [--screen 951x585] [--browser http://127.0.0.1:9222] [--json]
+// --screen plays it as a phone with a touch screen of that size in CSS px: 951x585 is an unfolded iPhone Duo held sideways, 382x580 a folded one held upright.
 // Needs Node 22 or later and a Chromium browser that was started with --remote-debugging-port=9222 --user-data-dir=<an empty folder>. It opens its own private tab and closes it again.
 // Writes pictures to <game>/.check/: the title, the moments in --at, and the end of a round, as both eyes see them; and a depth map for each moment (warm is in front of the screen, blue is behind).
 import http from 'node:http';
 import { readFile, mkdir, writeFile, realpath, rm } from 'node:fs/promises';
 import path from 'node:path';
 
-const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args[i + 1]; }, folder = args.find((a, i) => !a.startsWith('--') && !(args[i - 1] || '').match(/^--(seconds|at|browser)$/));
+const args = process.argv.slice(2), opt = (k, d) => { const i = args.indexOf('--' + k); return i < 0 ? d : args[i + 1]; }, folder = args.find((a, i) => !a.startsWith('--') && !(args[i - 1] || '').match(/^--(seconds|at|browser|screen)$/));
 if (!folder) { console.error('Say which game: node check.mjs games/my-game'); process.exit(2); }
-const seconds = +opt('seconds', 60), browser = opt('browser', process.env.DOUBLE_WIDE_BROWSER || 'http://127.0.0.1:9222'), shots = opt('at', [.08, .35, .75].map(k => Math.round(k * seconds)).join()).split(',').map(Number);
+const seconds = +opt('seconds', 60), browser = opt('browser', process.env.DOUBLE_WIDE_BROWSER || 'http://127.0.0.1:9222'), phone = opt('screen', '').match(/^(\d{3,4})x(\d{3,4})$/)?.slice(1).map(Number), shots = opt('at', [.08, .35, .75].map(k => Math.round(k * seconds)).join()).split(',').map(Number);
 const game = path.resolve(folder), root = await (async () => { for (let d = game; d !== path.dirname(d); d = path.dirname(d)) try { await readFile(path.join(d, 'double-wide.js')); return d; } catch { /* look higher */ } return game; })();
 
 const plain = (s, most = 900) => { const t = String(s).replace(/[\x00-\x09\x0b-\x1f\x7f-\x9f]/g, ' '); return t.length > most ? t.slice(0, most) + '…' : t; };   // a game's own words cannot drive your terminal or fill it
@@ -31,14 +32,14 @@ const run = async (fn, ...a) => { const r = await send('Runtime.evaluate', {expr
 const late = setTimeout(() => { console.log('FAIL  The game was still busy after ten minutes, so this stopped it. Look for a loop that never ends.'); leave(1).finally(() => process.exit(1)); }, 600000);
 let report; try {
   for (const m of ['Page.enable', 'Runtime.enable', 'Network.enable']) await send(m, {}, sessionId);
-  await send('Emulation.setDeviceMetricsOverride', {width: 1440, height: 900, deviceScaleFactor: 2, mobile: false}, sessionId);
+  await send('Emulation.setDeviceMetricsOverride', phone ? {width: phone[0], height: phone[1], deviceScaleFactor: 3, mobile: true} : {width: 1440, height: 900, deviceScaleFactor: 2, mobile: false}, sessionId); if (phone) await send('Emulation.setTouchEmulationEnabled', {enabled: true, maxTouchPoints: 5}, sessionId);
   await send('Page.addScriptToEvaluateOnNewDocument', {source: '{ let s = 7; Math.random = () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }'}, sessionId);   // the same dice every time
   await send('Page.navigate', {url}, sessionId);
   let ready = false; for (let i = 0; i < 80 && !ready; i++) { await new Promise(r => setTimeout(r, 150)); ready = await run(() => !!globalThis.__doubleWide?.game).catch(() => false); if (!ready && errors.length && i > 20) break; }
   if (!ready) { console.log(plain('FAIL  The game never called dw.run().\n' + (errors.map(e => '      ' + e).join('\n') || '      Nothing was reported in the console.'))); await leave(1); }
-  else report = await run(async (seconds, shots) => {
+  else report = await run(async (seconds, shots, step) => {
     const d = globalThis.__doubleWide, H = 1 / 60, out = {rounds: [], pictures: {}, samples: []}, pair = () => { const p = d.panel, x0 = Math.min(...p.x), w = Math.max(...p.x) + p.w - x0, o = document.createElement('canvas'); o.width = w; o.height = p.h; d.render(d.game.scene, d.game.camera); o.getContext('2d').drawImage(d.canvas, x0, p.H - p.y - p.h, w, p.h, 0, 0, w, p.h); return o.toDataURL('image/png'); };
-    d.manual = true; d.view = {...d.view, step: 250, sized: false, margin: 34, depth: 1, crossed: false, flat: false, learned: true}; d.state = 'title'; for (let i = 0; i < 90; i++) d.step(H); out.pictures.title = pair();
+    d.manual = true; d.view = {...d.view, step, sized: false, margin: 34, depth: 1, crossed: false, flat: false, learned: true}; d.state = 'title'; for (let i = 0; i < 90; i++) d.step(H); out.pictures.title = pair();
     // words laid over the picture as ordinary page text have no depth, so they tear the 3D
     const p = d.panel, box = {l: Math.min(...p.x) / p.dpr, r: (Math.max(...p.x) + p.w) / p.dpr, t: (p.H - p.y - p.h) / p.dpr, b: (p.H - p.y) / p.dpr}; d.start(); d.step(H);
     out.flat = [...document.body.querySelectorAll('*')].filter(e => { if (e === d.canvas || e.contains(d.canvas) || /^(SCRIPT|STYLE)$/.test(e.tagName) || e.dataset.doubleWide) return false; const r = e.getBoundingClientRect(), s = getComputedStyle(e); return r.width > 2 && r.height > 2 && s.visibility !== 'hidden' && s.display !== 'none' && +s.opacity > .05 && r.right > box.l && r.left < box.r && r.bottom > box.t && r.top < box.b; }).map(e => e.tagName.toLowerCase() + ': ' + (e.textContent || '').trim().slice(0, 40));
@@ -51,7 +52,7 @@ let report; try {
     // play badly until a round really ends, so the ending is tested and there is a picture of it
     d.state = 'title'; d.start(); let t = 0, w = {}; while (d.state === 'play' && t < 300) { if (Math.floor(t / .4) !== Math.floor((t - H) / .4)) w = {x: Math.random() * 2 - 1, y: Math.random() * 2 - 1, z: 0}; d.step(H, {...w, fire: Math.floor(t * 5) % 2 === 0}, false); t += H; } out.end = d.state === 'over' ? +t.toFixed(1) : null; if (out.end !== null) { for (let i = 0; i < 40; i++) d.step(H, {}, i > 36); out.pictures.over = pair(); }
     return out;
-  }, seconds, shots);
+  }, seconds, shots, phone ? 348 : 250);
 } catch (e) { console.log(plain('FAIL  The game stopped with an error:\n      ' + String(e.message).split('\n').slice(0, 6).join('\n      '))); await leave(1); }
 
 if (report) {

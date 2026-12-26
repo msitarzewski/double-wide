@@ -10,7 +10,7 @@ You write an ordinary three.js scene and an `update` function. `double-wide.js` 
 2. Put the player's piece at `z = 0`, the camera at `z = nearest`, and the world down minus z. Set `nearest` to the distance of the closest thing.
 3. Write the game. Supply `state()` and `bot()` so the checker can play it.
 4. Run `node check.mjs games/<name>`. Fix every FAIL, and every warn you can. Then look at the pictures it saves in `.check/`: `title.png`, one for each moment, and `over.png`. It measures the 3D, not whether the game looks good, so that part is yours.
-   `--seconds 60` is how long the bot plays, `--at 5,20,45` picks the moments (in seconds) to save, and `--json` prints everything.
+   `--seconds 60` is how long the bot plays, `--at 5,20,45` picks the moments (in seconds) to save, and `--json` prints everything. `--screen 951x585` plays it as an unfolded iPhone Duo held sideways, and `--screen 382x580` as a folded one.
 5. To give someone a folder they can host anywhere: `node pack.mjs games/<name> out/<name>`.
 
 `check.mjs` needs Node 22 and a Chromium browser started with `--remote-debugging-port=9222 --user-data-dir=<an empty folder>`. Give it a profile of its own; do not restart the person's everyday browser this way. It opens its own private tab and closes it.
@@ -52,7 +52,7 @@ Those files change as the library does. For anything you publish, use `pack.mjs`
 | `name` | Required. Short id; best scores are saved under it. |
 | `nearest` | Required. Distance from the camera to the closest thing, in scene units. Sets all the depth. Change `dw.nearest` later and it eases over. |
 | `title`, `tagline` | The title card. Keep the tagline under 30 letters. |
-| `controls` | `[[what, 'mouse or keys', 'controller'], ...]` for the title and pause cards. |
+| `controls` | `[[what, 'mouse or keys', 'controller', 'phone'], ...]` for the title and pause cards. Without the last one, `mouse or arrows` becomes `tilt or drag` on a phone and `click` becomes `tap`. |
 | `page`, `ink`, `accent`, `card`, `font` | Colours around the panels, of words, of highlights, of cards; and the font. |
 | `depthStick` | `true` gives a controller's left stick to depth: forward goes away, back comes towards you, and the right stick steers. Good when all three directions matter, as in `coil`. Without it both sticks steer and the triggers do depth. |
 | `home` | A link back, shown under the pictures when not playing. |
@@ -85,12 +85,27 @@ Those files change as the library does. For anything you publish, use `pack.mjs`
 | `x`, `y` | -1 to 1: which way the player is pushing. Arrows, WASD, stick, or the pointer's distance from the middle. For steering. |
 | `point.x`, `point.y` | -1 to 1: a spot on the panel. The pointer sets it; keys and sticks slide it. For paddles and aiming. |
 | `z` | -1 to 1: towards you (Q, left trigger) or away (E, right trigger). The left stick too, with `depthStick`. |
-| `step.x`, `step.y`, `step.z` | One whole step when a direction is pressed, then repeating. Swipes too. For grids. |
+| `step.x`, `step.y`, `step.z` | One whole step when a direction is pressed, then repeating. Swipes and tilting too. For grids. |
 | `fire`, `pressed` | Held; and true for one frame. Click, space, A, tap. |
 | `alt`, `altPressed` | The same for right-click, shift, B. |
+| `tapped` | True for one frame when a finger comes up without having moved. With anything else it is the same as `pressed`. Use it when a swipe also means something. |
+| `side` | Which half of the screen that finger touched: -1 left, 1 right. 0 with anything else. Two thumbs make two buttons. |
+| `moved` | True once the finger now down has started to slide. |
+| `tilting` | True while tipping a phone is steering. |
 | `key(code)`, `hit(code)` | Any other key, held or just pressed, by `KeyboardEvent.code`. |
 
 Taken by the library: `+ -` size, `, .` margin, `[ ]` depth, `X` crossed eyes, `F` flat, `M` sound, `H` lesson, `P` and `Esc` pause. On a controller: D-pad, bumpers, X, Menu, View.
+
+## Phones
+
+You get these without doing anything. A game that uses `point`, `x`, `y`, `step`, `fire` and `pressed` already works.
+
+- **Tilt is `point`, and `x` and `y`.** Tipping the phone about 14 degrees goes from the middle to an edge. The library asks for permission on the first tap, and dragging works if the answer is no.
+- **The scene can be seen round.** Tilting also moves both eyes a little, so near things slide over far ones. Do not add your own.
+- **The pair stays level with the player's eyes.** When the phone rolls, one picture slides up and the other down. Fused pictures fall apart if they are not level.
+- **Fingers drag from wherever they land,** because a thumb on one picture hides it from one eye. Never ask for a tap on something in the scene.
+- **Give every action a finger.** There is no right button and no E or Q. Use `tapped` with `side`, or a hold. See `games/coil/game.js` and `games/deep-stack/game.js`.
+- Your own page elements must stay off the pictures there too. Beside them on a phone held sideways, the outer 56 px each side are free, but the buttons use the right-hand one.
 
 ## Glass (optional)
 

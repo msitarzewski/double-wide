@@ -4,7 +4,7 @@ import { DoubleWide } from 'double-wide';
 import { Glass } from 'double-wide/glass';
 
 const W = 3, H = 5, L = 9, R = .15, NEAR = 5.2, HALF = .62, MINT = '#eafff4';
-const dw = new DoubleWide({name: 'rally', title: 'Rally', tagline: 'Get it past them.', nearest: NEAR, home: '../../', page: '#06201f', accent: '#ffe08a', ink: MINT, controls: [['Move', 'mouse or arrows', 'stick'], ['Serve', 'click or space', 'A'], ['Curve', 'swipe as you hit', '']]});
+const dw = new DoubleWide({name: 'rally', title: 'Rally', tagline: 'Get it past them.', nearest: NEAR, home: '../../', page: '#06201f', accent: '#ffe08a', ink: MINT, controls: [['Move', 'mouse or arrows', 'stick'], ['Serve', 'click or space', 'A'], ['Curve', 'swipe as you hit', '', 'flick as you hit']]});
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, .3, 200); camera.position.z = NEAR;
 const kit = new Glass(scene, {low: '#03302f', mid: '#0f6f6a', high: '#07343f', sun: '#d8ffb0', sunSize: .9, dust: 34, dustColor: '#b8ffe0', dustBox: [30, 34, 30, 14]});
 scene.add(kit.court(W, H, L, '#c8fff0', {hoops: 6, strength: .5}));

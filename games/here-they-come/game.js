@@ -4,7 +4,7 @@ import { DoubleWide } from 'double-wide';
 import { Glass } from 'double-wide/glass';
 
 const W = 3.4, H = 5.4, L = 11, NEAR = 5.4, U = .142, clamp = THREE.MathUtils.clamp;
-const dw = new DoubleWide({name: 'here-they-come', title: 'Here They Come', tagline: 'Hold them off.', nearest: NEAR, home: '../../', page: '#0b1024', accent: '#ff9d6b', controls: [['Move', 'mouse or arrows', 'stick'], ['Fire', 'click or space', 'A']]});
+const dw = new DoubleWide({name: 'here-they-come', title: 'Here They Come', tagline: 'Hold them off.', nearest: NEAR, home: '../../', page: '#0b1024', accent: '#ff9d6b', controls: [['Move', 'mouse or arrows', 'stick'], ['Fire', 'click or space', 'A', 'tap or hold']]});
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, .3, 200); camera.position.z = NEAR;
 const kit = new Glass(scene, {low: '#070a1c', mid: '#16357a', high: '#0a1030', sun: '#4aa8ff', sunSize: .6, dust: 36, dustColor: '#8fb0ff', dustBox: [40, 44, 30, 20]});
 scene.add(kit.court(W, H, L, '#9db8ff', {hoops: 6, strength: .42}));

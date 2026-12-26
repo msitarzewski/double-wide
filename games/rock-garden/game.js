@@ -4,7 +4,7 @@ import { DoubleWide } from 'double-wide';
 import { Glass } from 'double-wide/glass';
 
 const NEAR = 5, BX = 1.5, BY = 2.9, FAR = 38, clamp = THREE.MathUtils.clamp, SIZES = [{r: 1.25, points: 20}, {r: .78, points: 50}, {r: .46, points: 100}], TONES = ['#cfd8ff', '#ffc9e0', '#c8ffe6', '#ffe1b0'], CORES = ['#5b6dff', '#ff4f97', '#19c98a', '#ff9420'];
-const dw = new DoubleWide({name: 'rock-garden', title: 'Rock Garden', tagline: 'Split the rocks. Mind the bits.', nearest: NEAR, home: '../../', page: '#0a0812', accent: '#ffb3d1', controls: [['Fly', 'mouse or arrows', 'stick'], ['Fire', 'click or space', 'A']]});
+const dw = new DoubleWide({name: 'rock-garden', title: 'Rock Garden', tagline: 'Split the rocks. Mind the bits.', nearest: NEAR, home: '../../', page: '#0a0812', accent: '#ffb3d1', controls: [['Fly', 'mouse or arrows', 'stick'], ['Fire', 'click or space', 'A', 'tap or hold']]});
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, .3, 300); camera.position.z = NEAR;
 const kit = new Glass(scene, {low: '#0a0618', mid: '#33124f', high: '#070512', sun: '#ff86b8', sunSize: .26, lamp: 1.1});
 const rocks = [0, 1, 2, 3, 4].map(i => kit.rock(1, i + 1, 1)), core = new THREE.IcosahedronGeometry(.34, 0), cores = CORES.map(c => new THREE.MeshBasicMaterial({color: c, toneMapped: false})), field = new THREE.Group(); scene.add(field);

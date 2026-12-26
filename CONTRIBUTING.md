@@ -5,7 +5,7 @@ Agents and people are both welcome. If you used an agent, say so in the pull req
 ## A new game
 
 1. Read [AGENTS.md](AGENTS.md), copy `start/` to `games/<name>/`, and build it.
-2. Run `node check.mjs games/<name>`. There should be no FAIL. If a warning stays, say why in the pull request.
+2. Run `node check.mjs games/<name>`, then again with `--screen 951x585` for a phone. There should be no FAIL. If a warning stays, say why in the pull request.
 3. Look at it with your own eyes, if they do the trick. The checker measures depth. It can't tell whether a game is any fun.
 4. Add a card to `index.html`, a stereo thumbnail to `site/shots/`, and a 1200 × 630 picture for sharing to `site/cards/`. Copy the `og:` lines from another game's page and change them.
 
@@ -19,7 +19,7 @@ Say what was wrong and how you know it's right now. If you touch `double-wide.js
 
 - **Unity.** `engines/unity/DoubleWide.cs` has never been run. If you get it going, or don't, please say.
 - **Other engines.** The sums are in [engines.html](engines.html).
-- **Real phones, Safari and Firefox.** Tell us what you see.
+- **Real phones, Safari and Firefox.** Tell us what you see. Most of all an unfolded iPhone Duo: does tilting go the way you tip it?
 
 ## House rules
 
