@@ -14,5 +14,5 @@ function close() { if (history.state?.game) history.back(); else { history.repla
 const follow = () => { const name = location.hash.slice(1); if (games.has(name)) show(name); else hide(); };
 
 for (const [name, a] of games) a.addEventListener('click', e => { if (e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return; e.preventDefault(); history.pushState({game: true}, '', '#' + name); follow(); });
-dialog.addEventListener('cancel', e => { e.preventDefault(); close(); }); dialog.addEventListener('close', () => { if (open) close(); });
+dialog.addEventListener('cancel', e => { e.preventDefault(); close(); }); dialog.addEventListener('close', () => { if (open && !dialog.open) close(); });   // the event comes late, when another game may already be open
 addEventListener('popstate', follow); addEventListener('hashchange', follow); follow();
