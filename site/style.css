@@ -80,6 +80,12 @@ footer .by { margin-top: 1.4em; font-weight: 700; }
 @media (max-width: 760px) { .game.wide { flex-direction: column; } .game.wide .window { padding: 16px; } .game.wide div:last-child { border-left: 0; border-top: 3px solid var(--line); padding: 16px 20px 22px; } }
 @media (max-width: 560px) { body { font-size: 18px; } nav .name { width: 100%; } .porch { height: 350px; } .hero { gap: 26px; } .steps li { grid-template-columns: 48px 1fr; gap: 14px; } }
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } }
+/* a game, open over the page */
+.arcade { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: none; overflow: hidden; }
+.arcade::backdrop { background: rgb(24 14 10 / .86); }
+.arcade iframe { display: block; width: 100%; height: 100%; border: 0; background: none; }
+.arcade p { position: absolute; inset: 0; margin: auto; width: fit-content; height: fit-content; color: var(--cream); }
+html:has(.arcade[open]) { overflow: hidden; }
 /* story */
 .tale { list-style: none; margin: 26px 0 0; padding: 0; }
 .tale li { display: grid; grid-template-columns: minmax(0, 1fr) 468px; gap: 28px 64px; align-items: start; padding: 34px 0 44px; border-top: 3px solid var(--line); }

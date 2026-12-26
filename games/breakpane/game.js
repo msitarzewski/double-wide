@@ -2,10 +2,10 @@
 import * as THREE from 'three';
 import { DoubleWide } from 'double-wide';
 import { Glass } from 'double-wide/glass';
-import { create, W, H, L, BOX } from './rules.js';
+import { create, bot, W, H, L, BOX } from './rules.js';
 
 const NEAR = 4.9, LAYERS = [['#ff8a4c', '#ffd05e'], ['#ff5d8a', '#c77bff'], ['#48dcd0', '#6fa4ff']], CREAM = '#fff4dc';
-const dw = new DoubleWide({name: 'breakpane', title: 'Breakpane', tagline: 'Break all the glass.', nearest: NEAR, home: '../../', page: '#10101f', accent: '#ffc46b', controls: [['Move', 'mouse or arrows', 'stick'], ['Serve', 'click or space', 'A']]});
+const dw = new DoubleWide({name: 'breakpane', title: 'Breakpane', tagline: 'Break all the glass.', nearest: NEAR, home: '../../', other: {name: 'Play the original', short: 'Original', href: 'original.html'}, page: '#10101f', accent: '#ffc46b', controls: [['Move', 'mouse or arrows', 'stick'], ['Serve', 'click or space', 'A']]});
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(70, 1, .3, 200); camera.position.z = NEAR;
 const kit = new Glass(scene, {low: '#0c1024', mid: '#3a2a5c', high: '#0d1533', sun: '#ff9a4d', sunSize: .8, dust: 40, dustColor: '#ffb873', dustBox: [30, 34, 30, 12]});
 const at = (p, v = new THREE.Vector3()) => v.set(p[0], p[1], -p[2]);          // the rules count away from you as plus; three.js counts it as minus
@@ -40,6 +40,6 @@ dw.run({
   },
   attract(dt) { wall.rotation.y = Math.sin(dw.time * .4) * .12; draw(dt); wall.rotation.y *= .98; },
   state: () => ({score: game.score, lives: game.lives, level: game.level, left: game.boxes.length}),
-  bot() { const b = game.balls.filter(q => !q.past).sort((a, b) => a.p[2] - b.p[2])[0]; return {fire: game.state === 'serve' && Math.floor(dw.time * 4) % 2 === 0, point: b ? {x: b.p[0] / (W / 2) + Math.sin(dw.time) * .2, y: b.p[1] / (H / 2) + Math.cos(dw.time * 1.3) * .1} : {x: 0, y: 0}}; },
+  bot: () => bot(game, dw.time),
 });
 function draw(dt) { if (dw.state === 'play') wall.rotation.y = 0; balls.forEach((m, i) => { const b = game.balls[i]; m.visible = !!b; if (b) at(b.p, m.position); }); kit.update(dt); }

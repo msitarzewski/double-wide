@@ -1,4 +1,4 @@
-// The rules of Breakpane, with no drawing in them, so they can be run and checked on their own.
+// The rules of Breakpane, and of Lantern Break before it, with no drawing in them, so they can be run and checked on their own.
 // Positions are (across, up, away) in metres from the middle of the paddle's plane.
 export const W = 2.8, H = 4.9, L = 6.2, R = .11, BOX = .7, DEEP = .9, COLS = 4, ROWS = 7, FRONT = 3.1;   // layers stand a little apart, but too close for the ball to slip between
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
@@ -48,3 +48,6 @@ export function create(rand = Math.random) {
   };
   return g;
 }
+
+/** A simple player, for the checker: meet the nearest ball, not quite in the middle. */
+export function bot(g, time) { const b = g.balls.filter(q => !q.past).sort((a, b) => a.p[2] - b.p[2])[0]; return {fire: g.state === 'serve' && Math.floor(time * 4) % 2 === 0, point: b ? {x: b.p[0] / (W / 2) + Math.sin(time) * .2, y: b.p[1] / (H / 2) + Math.cos(time * 1.3) * .1} : {x: 0, y: 0}}; }

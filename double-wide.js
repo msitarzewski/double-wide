@@ -14,13 +14,14 @@ const RETINA = (globalThis.devicePixelRatio || 1) >= 1.5;
 const TOUCH = matchMedia('(pointer: coarse)').matches, HAND = TOUCH && Math.min(innerWidth, innerHeight) < 700;   // HAND: a phone. Its pixels are smaller, about .166 mm, so the same real size takes more of them
 const START = HAND ? 300 : RETINA ? 250 : 194, GROWN = HAND ? 348 : RETINA ? 288 : 214;   // CSS px from one panel to the next: at first, and once eyes have locked
 const PAGE = 1024;      // canvas pixels across one panel, for words
+const SIDE = 28, EDGE = TOUCH ? 52 : 38, ROUND = 18, SMALL = 'all:unset;box-sizing:border-box;font:500 11px/15px system-ui,sans-serif;transition:opacity .3s;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none';   // how far the solid surface reaches past the pictures, to the sides and above and below; its corners; its small print
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const stored = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
 const need = (ok, message) => { if (!ok) throw new Error('Double Wide: ' + message); };
 
 export class DoubleWide {
-  /** @param o {name, title, nearest, tagline?, controls?, home?, page?, ink?, accent?, card?, font?, canvas?, lesson?, embed?} */
+  /** @param o {name, title, nearest, tagline?, controls?, home?, other?, page?, ink?, accent?, card?, font?, canvas?, lesson?, embed?} */
   constructor(o = {}) {
     need(o.name, "pass a short name, for example {name: 'ring-toss'}. Best scores are saved under it.");
     need(o.nearest > 0, "pass nearest: how far, in your scene's units, the closest thing usually is from the camera. If the player's piece is 6 units in front of the camera, nearest is 6.");
@@ -31,12 +32,12 @@ export class DoubleWide {
     this.best = stored('double-wide:' + o.name)?.best || 0;
     this.calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
     this.state = 'loading'; this.time = 0; this.score = 0; this.look = {x: 0, y: 0, roll: 0}; this.sharp = HAND ? .8 : 1;   // a phone's pixels are too fine to need every one
-   
+    this.framed = !o.canvas && !HAND; this.modal = null; try { if (frameElement?.dataset.doubleWide === 'modal') this.modal = frameElement; } catch { /* inside someone else's page */ }   // modal: our own front page has opened this game over itself
 
     this.canvas = o.canvas || document.body.appendChild(document.createElement('canvas'));
-    if (!o.canvas) { this.canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none'; document.body.style.cssText += ';margin:0;overflow:hidden;background:' + this.o.page; }
+    if (!o.canvas) { this.canvas.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-touch-callout:none;-webkit-user-select:none;user-select:none'; document.body.style.cssText += ';margin:0;overflow:hidden;touch-action:none;background:' + (!this.framed ? this.o.page : this.modal ? 'transparent' : `color-mix(in srgb, ${this.o.page} 55%, #000)`); if (this.modal || this.o.home) this._way(); }
     try { this.renderer = new THREE.WebGLRenderer({canvas: this.canvas, antialias: true, powerPreference: 'high-performance'}); }
-    catch (e) { const p = document.body.appendChild(document.createElement('p')); p.textContent = 'This needs WebGL 2, which this browser has turned off or does not support.'; p.style.cssText = 'position:fixed;inset:40% 10%;color:#fff;font:18px system-ui;text-align:center'; throw e; }
+    catch (e) { const p = document.body.appendChild(document.createElement('p')); p.textContent = 'This needs WebGL 2, which this browser has turned off or does not support.'; p.style.cssText = 'position:fixed;inset:40% 10%;color:#fff;font:18px system-ui;text-align:center'; if (this._out) this._out.style.cssText += ';position:fixed;top:12px;right:12px;color:#fff'; throw e; }
     this.renderer.setPixelRatio(1); this.renderer.shadowMap.autoUpdate = false;
 
     this.panel = {w: 1, h: 1, y: 0, x: [0, 0], up: [0, 0], trim: 0, W: 1, H: 1, dpr: 1};
@@ -44,11 +45,12 @@ export class DoubleWide {
     this.overlay = new THREE.Scene(); this._labels = new Map(); this._boardKey = '';
     if (this.o.embed) return;   // just the surface: call render(scene, camera) yourself, inside any page
     this.sound = new Sound(this); this.tilt = new Tilt(this); this.input = new Input(this);
-    if (this.o.home) this._back(); if (TOUCH) this._buttons();
+    if (this.framed) this._surface(); else if (this._out) document.body.append(this._out); if (TOUCH) this._buttons();
+    addEventListener('pagehide', e => { this._bank(); if (this.modal && !e.persisted) this.renderer.forceContextLoss(); });   // browsers allow only so many live 3D pictures, so hand this one back at once
     globalThis.__doubleWide = this;   // what check.mjs talks to
   }
 
-  /** @param g {scene, camera, update(dt, input), reset?(), attract?(dt), state?(), bot?(input)} */
+  /** @param g {scene, camera, update(dt, input), reset?(), attract?(dt), draw?(gl, eye, k), state?(), bot?(input)} */
   run(g) {
     need(!this.o.embed, 'an embedded surface has no game loop. Call render(scene, camera) once a frame instead of run().');
     need(g?.scene?.isScene, 'run() needs scene, a THREE.Scene.');
@@ -89,6 +91,7 @@ export class DoubleWide {
   tick(dt) {
     this.time += dt; this._since = (this._since || 0) + dt; this._near += (this.nearest - this._near) * Math.min(1, dt * 2);
     const i = this.input, g = this.game; this.tilt.tick(dt); i.poll(dt); this._keys(dt); if (HAND && !this.manual) this._pace(dt);
+    if (i.hit('Escape') && this._out) { i.done(); return this.leave(); }
     if (this.state === 'play') { if (i.hit('KeyP') || i.hit('Escape') || i.padHit(9)) this.pause(); else { g.update(dt, i); if (!this.view.sized && !this.view.crossed && this.view.step < GROWN) this.view.step = Math.min(GROWN, this.view.step + dt * 4); } }
     else {
       const go = i.pressed || i.hit('Enter') || i.padHit(9);
@@ -96,11 +99,15 @@ export class DoubleWide {
       else if (this.state === 'pause') { if (go || i.hit('KeyP') || i.hit('Escape')) { this.state = 'play'; this.tilt.centre(); this._awake(); } }
       else { g.attract?.(dt); if (go && this._since > .5) this.start(); }
     }
-    for (const a of this._links || []) { const show = this.state !== 'play'; a.style.opacity = show ? .75 : 0; a.style.visibility = show ? 'visible' : 'hidden'; } this.canvas.style.cursor = this.state === 'play' || this.state === 'lesson' ? 'none' : 'default';
+    this._dress(); this.canvas.style.cursor = this.state === 'play' || this.state === 'lesson' && performance.now() - this.input.stirred > 2000 ? 'none' : 'default';   // the canvas is clipped to the surface, so off it the cursor always shows
     if (this._tools) this._showButtons(); this._board(); i.done(); if (!this._skip) this.render(g.scene, g.camera);
   }
   start() { this.score = 0; this.newBest = false; this._labels.forEach((_, id) => this.text(id, null)); this.game.reset?.(); this.state = 'play'; this.input.forget(); this.input.home(); this.tilt.centre(); this._awake(); }
   pause() { if (this.state === 'play') { this.state = 'pause'; this.input.forget(); } }
+  /** Close the game: back to the page it was opened over, or to `home` if it has a page to itself. */
+  leave() { this._bank(); if (this.modal) this.modal.dispatchEvent(new Event('leave')); else if (this.o.home) location.href = new URL(this.o.home, document.baseURI); }
+  /** Closing in the middle of a round should not lose a best score. */
+  _bank() { if (!/play|pause/.test(this.state) || this.manual) return; const s = Math.max(this.score, this.game?.state?.().score || 0); if (s > this.best) { this.best = s; stored('double-wide:' + this.o.name, {best: s}); } }
 
   _keys(dt) {
     const i = this.input, v = this.view, size = d => { if (v.flat) return; if (v.crossed) v.wide = clamp((v.wide || this.panel.w / this.panel.dpr) + d, 130, 900); else { v.sized = true; v.step = clamp(v.step + d, 130, 460); } }; let changed = true;
@@ -117,13 +124,18 @@ export class DoubleWide {
   _layout() {
     const r = this.canvas.getBoundingClientRect(), v = this.view, p = this.panel, dpr = Math.min(globalThis.devicePixelRatio || 1, 3) * this.sharp, W = Math.max(2, Math.round(r.width * dpr)), H = Math.max(2, Math.round(r.height * dpr));
     if (p.W !== W || p.H !== H) { this.renderer.setSize(W, H, false); p.W = W; p.H = H; }
-    const wide = r.width > r.height, strip = HAND && wide ? STRIP : 0, margin = HAND ? Math.min(v.margin, Math.max(10, r.width * .045)) : v.margin;   // on a phone held sideways, keep a strip each side for thumbs and buttons
-    const room = r.height - (v.flat && this._links ? 84 : 16), half = (r.width - 8) / 2 - 10 - strip, w = Math.max(40, Math.min(HAND ? room / 1.3 : Infinity, v.flat ? Math.min(room / TALL, r.width - 16) : v.crossed ? Math.min(v.wide || room / TALL, half - margin) : Math.min(v.step, half + 10) - margin)), h = Math.min(room, w * TALL);
+    const wide = r.width > r.height, strip = this.framed ? SIDE + 6 : HAND && wide ? STRIP : 0, margin = HAND ? Math.min(v.margin, Math.max(10, r.width * .045)) : v.margin;   // on a phone held sideways, keep a strip each side for thumbs and buttons
+    const room = r.height - (this.framed ? 2 * EDGE + 16 : 16), half = (r.width - 8) / 2 - 10 - strip, w = Math.max(40, Math.min(HAND ? room / 1.3 : Infinity, v.flat ? Math.min(room / TALL, r.width - 16 - 2 * strip) : v.crossed ? Math.min(v.wide || room / TALL, half - margin) : Math.min(v.step, half + 10) - margin)), h = Math.min(room, w * TALL);
     p.dpr = dpr; p.w = Math.round(w * dpr); p.h = Math.round(h * dpr); p.y = Math.round((H - p.h) / 2);
     const apart = v.flat ? 0 : Math.round((w + margin * (v.crossed ? 2 : 1)) * dpr), x0 = Math.round((W - apart - p.w) / 2), at = v.crossed && !v.flat ? [x0 + apart, x0] : [x0, x0 + apart];
     // when the phone rolls in the hand, slide one picture up and the other down so that the pair stays level with the eyes, and trim what no longer fits from both alike
-    const roll = v.flat ? 0 : this.look.roll, inwards = Math.round(apart / 2 * (1 - Math.cos(roll))), up = Math.round(apart / 2 * Math.sin(roll)), left = v.crossed ? 1 : 0; p.x = at.map((x, k) => k === left ? x + inwards : x - inwards); p.up = [0, 1].map(k => k === left ? -up : up); p.trim = Math.max(0, Math.abs(up) - p.y);
-    if (this._links) { const low = p.y / dpr, under = low >= 38, key = [r.left, r.bottom, low, under, v.flat, ...at].join(); if (key !== this._linked) { this._linked = key; this._links.forEach((a, k) => { a.style.display = k && (v.flat || !under) ? 'none' : ''; a.style.left = under ? r.left + (at[k] + p.w / 2) / dpr + 'px' : r.left + (HAND ? 2 : 12) + 'px'; a.textContent = under || at[left] / dpr > 125 ? BACK : '←'; a.style.top = under ? r.bottom - low + 4 + 'px' : r.bottom - 40 + 'px'; a.style.transform = under ? 'translateX(-50%)' : 'none'; }); } }
+    const roll = v.flat ? 0 : this.look.roll, inwards = Math.round(apart / 2 * (1 - Math.cos(roll))), up = Math.round(apart / 2 * Math.sin(roll)), left = v.crossed ? 1 : 0; p.x = at.map((x, k) => k === left ? x + inwards : x - inwards); p.up = [0, 1].map(k => k === left ? -up : up); p.trim = Math.max(0, Math.abs(up) - (this.framed ? Math.round(6 * dpr) : p.y));
+    if (this.framed) {   // the solid surface the pictures lie on: a little larger than they are, and it follows them as they change size
+      const x = Math.min(...at) / dpr - SIDE, y = p.y / dpr - EDGE, w2 = (Math.max(...at) + p.w) / dpr + SIDE - x, h2 = p.h / dpr + 2 * EDGE, key = [r.width, r.height, x, y, w2, h2].join(); if (key !== this._cut) {
+        this._cut = key; this.canvas.style.clipPath = `inset(${y}px ${r.width - x - w2}px ${y}px ${x}px round ${ROUND}px)`; const b = this._box; b.style.left = x + 'px'; b.style.top = y + 'px'; b.style.width = w2 + 'px'; b.style.height = h2 + 'px';
+        for (const [list, y0] of [[this._notes, h2 - EDGE / 2], [this._others, EDGE / 2]]) list.forEach((n, k) => { n.style.display = k && v.flat ? 'none' : ''; n.style.left = at[k] / dpr - x + 'px'; n.style.top = y0 + 'px'; n.style.transform = `translateY(-50%) scale(${Math.min(1, p.w / dpr / 172)})`; });
+      }
+    }
   }
   /** The camera for one eye. side runs from -0.5 (left) to 0.5 (right); 0 is the point between them. look is where a tipped phone puts your head: x and y move both eyes, roll turns the line between them. */
   _eye(eye, camera, side, {x, y, roll} = this.look) {
@@ -136,11 +148,14 @@ export class DoubleWide {
     camera.aspect = p.w / p.h; camera.updateProjectionMatrix(); camera.updateWorldMatrix(true, false); this._hang(camera); r.shadowMap.needsUpdate = true; r.info.autoReset = false; r.info.reset();
     for (const k of this.view.flat ? [0] : [0, 1]) {
       const side = this.view.flat ? 0 : k - .5; r.setViewport(p.x[k], p.y + p.up[k], p.w, p.h); r.setScissor(p.x[k], p.y + p.up[k] + p.trim, p.w, p.h - 2 * p.trim); r.setScissorTest(true);
-      r.autoClear = true; r.render(scene, this._eye(this.eyes[k], camera, side));
+      r.autoClear = true; r.render(scene, this._eye(this.eyes[k], camera, side)); if (this.game?.draw) this._own(this.eyes[k], null, k);
       r.autoClear = false; r.clearDepth(); origin.fov = camera.fov; r.render(this.overlay, this._eye(this.eyes[k], origin, side, {x: 0, y: 0, roll: this.look.roll})); r.autoClear = true;
     }
     r.setScissorTest(false);
   }
+
+  /** For a game that brings its own WebGL: draw(gl, eye, k) paints one eye over what three.js drew. three.js forgets what it knew about the state before and after. */
+  _own(eye, target, k) { const r = this.renderer; r.resetState(); r.setRenderTarget(target); this.game.draw(r.getContext(), eye, k); r.resetState(); r.setRenderTarget(target); }
 
   // ---- words and boards, hung at the distance of the nearest thing ------------------------------------------
   _label() { const cv = document.createElement('canvas'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; const mesh = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, premultipliedAlpha: true})); this.overlay.add(mesh); return {cv, ctx: cv.getContext('2d'), tex, mesh, x: 0, y: 0, align: 'center', key: ''}; }
@@ -153,7 +168,7 @@ export class DoubleWide {
   _board() {
     const o = this.o, dev = this.input.device, touch = dev === 'touch', told = touch ? o.controls.map(c => [c[0], c[3] ?? this._byHand(c[1])]).filter(c => c[1]) : o.controls, small = HAND && !this.view.flat && this.panel.w / this.panel.dpr < 190, go = {pad: 'A', touch: 'Tap'}[dev] || 'Click or space'; let b = null;
     if (this.state === 'title') b = {title: o.title, lines: [o.tagline], rows: told, button: go + ' to play', low: small ? 'Turn it sideways for a bigger picture' : ''};
-    else if (this.state === 'pause') b = {title: 'Paused', rows: touch ? [...told, ['Size', 'pinch']] : [...told, ['Size', '+ and −', 'D-pad'], ['Margin', ', and .', 'bumpers'], ['Flat', 'F', ''], ['Sound', 'M', 'View']], button: go + ' to go on'};
+    else if (this.state === 'pause') b = {title: 'Paused', rows: touch ? [...told, ['Size', 'pinch']] : [...told, ['Size', '+ and −', 'D-pad'], ['Spacing', ', and .', 'bumpers'], ['Flat', 'F', ''], ['Sound', 'M', 'View']], button: go + ' to go on'};
     else if (this.state === 'over') b = {title: this._line, big: String(this.score), lines: [this.newBest ? 'Your best yet' : 'Best ' + this.best], button: go + ' to play again'};
     else if (this.state === 'lesson') b = this._learn.step === 0 ? {title: 'Look through', lines: ['Relax your eyes, as if you', 'were looking at something far', 'behind the screen.', '', 'Two pictures become three.', 'Watch the middle one.'], button: go + ' when it pops', low: touch ? 'Too wide? Pinch.  No luck? Tap Flat.' : 'Too wide? Press −.  No luck? Press F.'} : {title: 'Which is closest?', lines: [this._learn.say || 'Pick the disc that floats nearest.'], button: touch ? 'Tap it' : dev === 'pad' ? 'Stick, then A' : dev === 'keys' ? 'Arrow, then space' : 'Point, then click', top: true};
     const key = JSON.stringify(b); if (key === this._boardKey) return; this._boardKey = key; const l = this._card ??= this._label(); l.mesh.visible = !!b; l.words = ''; if (!b) return;
@@ -183,22 +198,37 @@ export class DoubleWide {
     this._deal();
   }
   _deal() { const L = this._learn, plane = FOCUS * this._near, z = d => plane / (1 - d / FAR); L.near = Math.floor(Math.random() * 4); L.far = (L.near + 1 + Math.floor(Math.random() * 3)) % 4; L.pick = -1; L.z = [0, 1, 2, 3].map(k => k === L.near ? z(-.06) : k === L.far ? z(.055) : plane); }
-  /** The way back: one link under each picture, the same distance apart as the pictures, so relaxed eyes see a single one. In a corner if there is no room underneath. */
-  _back() { this._links = [0, 1].map(k => { const a = document.body.appendChild(document.createElement('a')); a.href = this.o.home; a.textContent = BACK; a.setAttribute('aria-label', 'All games'); a.dataset.doubleWide = 'back'; a.style.cssText = `position:fixed;padding:7px 12px;font:600 15px/20px ${this.o.font};color:${this.o.ink};text-decoration:none;white-space:nowrap;transition:opacity .3s,visibility .3s;margin-top:calc(-1 * env(safe-area-inset-bottom, 0px))`; if (k) { a.tabIndex = -1; a.setAttribute('aria-hidden', 'true'); } return a; }); }
+  /** Out of here: Esc, or this button. It steps back during play, when a click means something else. */
+  _way() { const b = this._out = document.createElement('button'); b.type = 'button'; b.dataset.doubleWide = 'close'; b.setAttribute('aria-label', 'Close'); b.innerHTML = (TOUCH ? '' : '<span style="font-size:11px;letter-spacing:.02em;margin-right:7px">Esc</span>') + '<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11"/></svg>'; b.style.cssText = SMALL + `;display:flex;align-items:center;justify-content:center;color:${this.o.ink};cursor:pointer;pointer-events:auto;` + (HAND ? 'position:fixed;z-index:1;width:44px;height:44px;top:env(safe-area-inset-top, 0px);right:env(safe-area-inset-right, 0px)' : `position:absolute;right:4px;top:${(EDGE - 32) / 2}px;height:32px;padding:0 10px`); b.addEventListener('click', () => this.leave()); document.body.append(b); }
+  /** The edge and shadow of the surface, and the small print on it. Every line of print is there twice, once under each picture, so relaxed eyes see a single one. */
+  _surface() {
+    const ink = this.o.ink, box = this._box = document.body.appendChild(document.createElement('div')), pair = (tag, name) => [0, 1].map(k => { const n = box.appendChild(document.createElement(tag)); n.dataset.doubleWide = name; n.style.cssText = SMALL + `;position:absolute;white-space:nowrap;transform-origin:left;color:${ink}`; if (k) { n.setAttribute('aria-hidden', 'true'); n.tabIndex = -1; } return n; });
+    box.dataset.doubleWide = 'surface'; box.style.cssText = `position:fixed;box-sizing:border-box;pointer-events:none;border-radius:${ROUND}px;box-shadow:inset 0 0 0 1px color-mix(in srgb, ${ink} 18%, transparent),0 24px 70px rgba(0,0,0,.5)`;
+    this._notes = TOUCH ? [] : pair('div', 'notes'); this._others = []; if (this._out) box.append(this._out); if (!this.modal || !this.o.other || TOUCH) return;
+    this._others = pair('a', 'other'); for (const a of this._others) { a.href = this.o.other.href; a.textContent = this.o.other.name; a.style.cssText += ';padding:7px 0;pointer-events:auto;text-decoration:underline;text-decoration-color:color-mix(in srgb, currentColor 40%, transparent);text-underline-offset:3px'; a.addEventListener('click', e => { e.preventDefault(); this._swap(); }); }
+  }
+  /** The other version of this game, in the same frame and without adding a step to the browser's Back. */
+  _swap() { this._bank(); location.replace(new URL(this.o.other.href, document.baseURI)); }
+  /** Which small print to show now. */
+  _dress() {
+    const play = this.state === 'play', dev = this.input.device === 'pad', key = [play, dev, this.view.flat].join(); if (key === this._worn) return; this._worn = key; const hide = (e, dim) => { e.style.opacity = play ? dim : .72; e.style.pointerEvents = play ? 'none' : 'auto'; if (!dim) e.style.visibility = play ? 'hidden' : 'visible'; };
+    if (this._out) hide(this._out, TOUCH ? 0 : .4); for (const a of this._others || []) hide(a, 0); const cap = k => `<kbd style="font:inherit;display:inline-block;min-width:15px;padding:0 3px;box-sizing:border-box;text-align:center;border-radius:4px;box-shadow:0 0 0 1px color-mix(in srgb, currentColor 45%, transparent)">${k}</kbd>`;
+    for (const n of this._notes || []) { n.style.opacity = play ? .45 : .72; n.innerHTML = this.view.flat ? cap('F') + '&ensp;back to 3D' : dev ? 'D-pad size&emsp;bumpers spacing' : `${cap('+')} ${cap('−')}&ensp;size&emsp;&ensp;${cap(',')} ${cap('.')}&ensp;spacing`; }
+  }
 
   /** What keys do elsewhere, as buttons beside or below the pictures, never over them. Only Pause stays while you play. */
   _buttons() {
-    const v = this.view, flip = k => { v[k] = !v[k]; this._keep(); }, box = document.body.appendChild(document.createElement('div')); box.dataset.doubleWide = 'buttons'; this._tools = {box, was: ''};
+    const v = this.view, flip = k => { v[k] = !v[k]; this._keep(); }, box = (this._box || document.body).appendChild(document.createElement('div')); box.dataset.doubleWide = 'buttons'; this._tools = {box, was: ''};
     const add = (name, words, press) => { const b = box.appendChild(document.createElement('button')); b.type = 'button'; b.dataset.doubleWide = name; b.textContent = words; b.style.cssText = `all:unset;box-sizing:border-box;min-width:${STRIP - 4}px;height:44px;padding:0 4px;text-align:center;font:600 15px/44px ${this.o.font};color:${this.o.ink};cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none`; b.addEventListener('click', () => { this.sound.wake(); press(); }); this._tools[name] = b; };
     add('pause', 'Pause', () => this.pause()); add('tilt', 'Tilt', () => { if (this.tilt.state === 'ask') { v.tilt = true; this._keep(); this.tilt.ask(); } else flip('tilt'); this.tilt.centre(); });
     add('flat', 'Flat', () => { flip('flat'); if (this.state === 'lesson') { this.state = 'title'; this._since = 0; } }); add('crossed', 'Swap', () => flip('crossed')); add('sound', 'Sound', () => flip('muted'));
-    this._tools.crossed.setAttribute('aria-label', 'Swap the pictures, for crossed eyes');
+    this._tools.crossed.setAttribute('aria-label', 'Swap the pictures, for crossed eyes'); if (this.modal && this.o.other) { add('other', this.o.other.short, () => this._swap()); const b = this._tools.other; b.setAttribute('aria-label', this.o.other.name); b.style.fontSize = '13px'; b.style.padding = 0; }
   }
   _showButtons() {
     const t = this._tools, v = this.view, play = this.state === 'play', wide = innerWidth > innerHeight, key = [play, wide, v.tilt, v.flat, v.crossed, v.muted, this.tilt.state, this.input.device].join(); if (key === t.was) return; t.was = key;
-    t.box.style.cssText = 'position:fixed;display:flex;gap:2px;align-items:center;' + (wide ? `right:env(safe-area-inset-right, 0px);top:50%;transform:translateY(-50%);flex-direction:column;width:${STRIP}px` : 'left:50%;bottom:calc(6px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%)');
+    t.box.style.cssText = 'position:fixed;display:flex;gap:2px;align-items:center;pointer-events:auto;' + (this._box ? 'position:absolute;left:50%;bottom:4px;transform:translateX(-50%)' : wide ? `right:env(safe-area-inset-right, 0px);top:50%;transform:translateY(-50%);flex-direction:column;width:${STRIP}px` : 'left:50%;bottom:calc(6px + env(safe-area-inset-bottom, 0px));transform:translateX(-50%)');
     const show = (b, on, lit) => { b.style.display = on ? 'block' : 'none'; b.style.opacity = lit === undefined ? .45 : lit ? 1 : .5; if (lit !== undefined) { b.style.color = lit ? this.o.accent : this.o.ink; b.setAttribute('aria-pressed', !!lit); } };
-    show(t.pause, play); show(t.tilt, !play && /ask|on/.test(this.tilt.state), this.tilt.wanted); show(t.flat, !play, v.flat); show(t.crossed, !play && !v.flat, v.crossed); show(t.sound, !play, !v.muted);
+    show(t.pause, play); show(t.tilt, !play && /ask|on/.test(this.tilt.state), this.tilt.wanted); show(t.flat, !play, v.flat); show(t.crossed, !play && !v.flat, v.crossed); show(t.sound, !play, !v.muted); if (t.other) show(t.other, !play);
   }
   /** Steering by tilt never touches the screen, so ask the phone not to doze off during a round. */
   async _awake() { if (!TOUCH || this.manual || !navigator.wakeLock) return; try { const lock = await navigator.wakeLock.request('screen'), wait = setInterval(() => { if (this.state !== 'play') { clearInterval(wait); lock.release().catch(() => {}); } }, 2000); lock.addEventListener('release', () => clearInterval(wait)); } catch { /* it may say no, for example to save power */ } }
@@ -213,7 +243,7 @@ export class DoubleWide {
   measure() {
     const N = 90, M = Math.round(N * TALL), r = this.renderer, g = this.game, q = this._probe ??= {depth: new THREE.WebGLRenderTarget(N, M, {depthTexture: new THREE.DepthTexture(N, M, THREE.FloatType)}), out: new THREE.WebGLRenderTarget(N, M, {type: THREE.FloatType, depthBuffer: false}), eye: new THREE.PerspectiveCamera(), scene: new THREE.Scene(), px: new Float32Array(N * M * 4)};
     q.eye.matrixAutoUpdate = q.eye.matrixWorldAutoUpdate = false; if (!q.mat) { q.mat = new THREE.ShaderMaterial({uniforms: {d: {value: q.depth.depthTexture}, n: {value: 1}, f: {value: 2}}, vertexShader: 'varying vec2 u; void main(){ u=uv; gl_Position=vec4(position.xy*2.,0.,1.); }', fragmentShader: 'varying vec2 u; uniform sampler2D d; uniform float n,f; void main(){ float k=texture2D(d,u).r; gl_FragColor=vec4(k>=1.?-1.:n*f/(f-k*(f-n)),0.,0.,1.); }', depthTest: false, toneMapped: false}); q.scene.add(new THREE.Mesh(quad, q.mat)); q.scene.children[0].frustumCulled = false; }
-    q.mat.uniforms.n.value = g.camera.near; q.mat.uniforms.f.value = g.camera.far; this._eye(q.eye, g.camera, 0); r.autoClear = true; r.setRenderTarget(q.depth); r.render(g.scene, q.eye); r.setRenderTarget(q.out); r.render(q.scene, q.eye); r.readRenderTargetPixels(q.out, 0, 0, N, M, q.px); r.setRenderTarget(null);
+    q.mat.uniforms.n.value = g.camera.near; q.mat.uniforms.f.value = g.camera.far; this._eye(q.eye, g.camera, 0); r.autoClear = true; r.setRenderTarget(q.depth); r.render(g.scene, q.eye); if (g.draw) this._own(q.eye, q.depth, 0); r.setRenderTarget(q.out); r.render(q.scene, q.eye); r.readRenderTargetPixels(q.out, 0, 0, N, M, q.px); r.setRenderTarget(null);
     const z = new Float32Array(N * M); for (let i = 0; i < z.length; i++) z[i] = q.px[i * 4] < 0 ? Infinity : q.px[i * 4]; const s = [...z].sort((a, b) => a - b), at = k => s[Math.floor(k * (s.length - 1))], pct = v => +(100 * this.shift(v)).toFixed(1);
     let edge = 0; for (let y = 0; y < M; y++) for (const x of [0, 1, N - 2, N - 1]) if (this.shift(z[y * N + x]) < -.03) edge++;
     const px = this.panel.w / this.panel.dpr, hw = this._near * Math.tan(THREE.MathUtils.degToRad(g.camera.fov / 2)), wide = hw * this.panel.w / this.panel.h;
@@ -226,7 +256,7 @@ export class DoubleWide {
   depthPicture() { const m = this.measure(), c = document.createElement('canvas'); c.width = m.N; c.height = m.M; const k = c.getContext('2d'), im = k.createImageData(m.N, m.M); for (let y = 0; y < m.M; y++) for (let x = 0; x < m.N; x++) { const d = this.shift(m.z[(m.M - 1 - y) * m.N + x]) / FAR, a = clamp(Math.abs(d), 0, 1), i = (y * m.N + x) * 4, t = d < 0 ? [235, 74, 30] : [28, 66, 190]; for (let j = 0; j < 3; j++) im.data[i + j] = 255 + (t[j] - 255) * a; im.data[i + 3] = 255; } k.putImageData(im, 0, 0); return c; }
 }
 const shift = new THREE.Matrix4(), origin = new THREE.PerspectiveCamera(70, 1, .05, 1e4), quad = new THREE.PlaneGeometry(1, 1), disc = new THREE.CircleGeometry(.8, 48), ring = new THREE.RingGeometry(1, 1.16, 48);
-const SPOTS = [[-.52, -.34], [.52, -.34], [0, .02], [0, -.70]], BACK = '← All games', STRIP = 56;   // where the lesson's discs sit, in half-widths of a panel; the words of the way back; the width of the thumb strips
+const SPOTS = [[-.52, -.34], [.52, -.34], [0, .02], [0, -.70]], STRIP = 56;   // where the lesson's discs sit, in half-widths of a panel; the width of the thumb strips
 
 // ---- a phone in the hand ------------------------------------------------------------------------------------------
 // Tip the phone towards where you want to go: right edge down or away is right, top edge away is up. x and y are -1 to 1 at a comfortable tip.
@@ -277,8 +307,8 @@ const q1 = new THREE.Quaternion(), v3 = new THREE.Vector3(), euler = new THREE.E
 const REACH = 70;   // how far a finger slides, in CSS px, to go from the middle to an edge
 class Input {
   constructor(dw) {
-    Object.assign(this, {dw, x: 0, y: 0, z: 0, point: {x: 0, y: 0}, step: {x: 0, y: 0, z: 0}, fire: false, pressed: false, alt: false, altPressed: false, device: matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse', wheel: 0, fake: null, tapped: false, side: 0, tilting: false, moved: false, spot: null}); this._fingers = new Map(); this._drag = {x: 0, y: 0}; this._down = new Set(); this._hit = new Set(); this._was = []; this._mouse = {x: 0, y: 0, fire: false, alt: false}; this._rep = {}; this._swipe = {x: 0, y: 0};
-    const el = dw.canvas, on = (t, n, f, o) => t.addEventListener(n, f, o), spot = e => { const k = Math.min(innerWidth, innerHeight) * .32; this._mouse.x = clamp((e.clientX - innerWidth / 2) / k, -1, 1); this._mouse.y = clamp((innerHeight / 2 - e.clientY) / k, -1, 1); this.device = 'mouse'; };
+    Object.assign(this, {dw, x: 0, y: 0, z: 0, point: {x: 0, y: 0}, step: {x: 0, y: 0, z: 0}, fire: false, pressed: false, alt: false, altPressed: false, device: matchMedia('(pointer: coarse)').matches ? 'touch' : 'mouse', wheel: 0, fake: null, tapped: false, side: 0, tilting: false, moved: false, spot: null, stirred: performance.now()}); this._fingers = new Map(); this._drag = {x: 0, y: 0}; this._down = new Set(); this._hit = new Set(); this._was = []; this._mouse = {x: 0, y: 0, fire: false, alt: false}; this._rep = {}; this._swipe = {x: 0, y: 0};
+    const el = dw.canvas, area = dw.o.canvas ? el : window, on = (t, n, f, o) => t.addEventListener(n, f, o), spot = e => { this.stirred = performance.now(); const k = Math.min(innerWidth, innerHeight) * .32; this._mouse.x = clamp((e.clientX - innerWidth / 2) / k, -1, 1); this._mouse.y = clamp((innerHeight / 2 - e.clientY) / k, -1, 1); this.device = 'mouse'; };
     const all = this._fingers, apart = () => { const [a, b] = [...all.values()]; return Math.hypot(a.x - b.x, a.y - b.y); };
     const finger = {
       down: e => { this.device = 'touch'; all.set(e.pointerId, {x: e.clientX, y: e.clientY, fx: e.clientX, fy: e.clientY, sx: e.clientX, sy: e.clientY, t: performance.now(), moved: false}); this.side = e.clientX < innerWidth / 2 ? -1 : 1; this.moved = false; if (all.size === 2) { this._pinch = apart(); all.forEach(q => { q.pair = true; }); } if (dw.state === 'play') { this._mouse.fire = true; this._hit.add('fire'); } },
@@ -293,8 +323,8 @@ class Input {
         if (/title|over/.test(dw.state) && dw.view.tilt && dw.tilt.state === 'ask') dw.tilt.ask().then(() => { if (/title|over/.test(dw.state)) dw.start(); }); else this._hit.add('fire');   // outside play a tap counts when the finger lifts, which is also when a phone lets a page ask to use its motion sensor
       }};
     on(window, 'pointermove', e => { if (e.pointerType === 'touch') finger.move(e); else spot(e); });
-    on(el, 'pointerdown', e => { dw.sound.wake(); if (e.pointerType === 'touch') return finger.down(e); spot(e); this.side = 0; if (e.button === 2) { this._mouse.alt = true; this._hit.add('alt'); } else if (e.button === 0) { this._mouse.fire = true; this._hit.add('fire'); } });
-    for (const n of ['pointerup', 'pointercancel']) on(window, n, e => { if (e.pointerType === 'touch') finger.up(e); else { this._mouse.fire = this._mouse.alt = false; if (n === 'pointerup') dw.sound.wake(); } }); on(el, 'contextmenu', e => e.preventDefault()); on(el, 'wheel', e => { e.preventDefault(); this.wheel += e.deltaY; }, {passive: false});
+    on(area, 'pointerdown', e => { if (e.target.closest?.('[data-double-wide=close],[data-double-wide=other],[data-double-wide=buttons]')) return; dw.sound.wake(); if (e.pointerType === 'touch') return finger.down(e); spot(e); this.side = 0; if (e.button === 2) { this._mouse.alt = true; this._hit.add('alt'); } else if (e.button === 0) { this._mouse.fire = true; this._hit.add('fire'); } });
+    for (const n of ['pointerup', 'pointercancel']) on(window, n, e => { if (e.pointerType === 'touch') finger.up(e); else { this._mouse.fire = this._mouse.alt = false; if (n === 'pointerup') dw.sound.wake(); } }); on(area, 'contextmenu', e => e.preventDefault()); on(area, 'wheel', e => { e.preventDefault(); this.wheel += e.deltaY; }, {passive: false});
     on(window, 'keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey) return; dw.sound.wake(); if (!e.repeat) { this._down.add(e.code); this._hit.add(e.code); } else if (/Equal|Minus|Comma|Period|Bracket/.test(e.code)) this._hit.add(e.code); if (/^(Arrow|Key[WASD]|Space|Enter)/.test(e.code)) this.device = 'keys'; if (/^(Arrow|Space|Tab)/.test(e.code)) e.preventDefault(); });
     on(window, 'keyup', e => this._down.delete(e.code)); on(window, 'blur', () => { this.forget(); if (!dw.manual) dw.pause(); }); on(document, 'visibilitychange', () => { this.forget(); if (document.hidden && !dw.manual) dw.pause(); dw.sound.rest(document.hidden); });
   }

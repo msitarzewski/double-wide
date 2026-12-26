@@ -10,7 +10,7 @@ You write an ordinary three.js scene and an `update` function. `double-wide.js` 
 2. Put the player's piece at `z = 0`, the camera at `z = nearest`, and the world down minus z. Set `nearest` to the distance of the closest thing.
 3. Write the game. Supply `state()` and `bot()` so the checker can play it.
 4. Run `node check.mjs games/<name>`. Fix every FAIL, and every warn you can. Then look at the pictures it saves in `.check/`: `title.png`, one for each moment, and `over.png`. It measures the 3D, not whether the game looks good, so that part is yours.
-   `--seconds 60` is how long the bot plays, `--at 5,20,45` picks the moments (in seconds) to save, and `--json` prints everything. `--screen 951x585` plays it as an unfolded iPhone Duo held sideways, and `--screen 382x580` as a folded one.
+   `--seconds 60` is how long the bot plays, `--at 5,20,45` picks the moments (in seconds) to save, and `--json` prints everything. `--screen 951x585` plays it as an unfolded iPhone Duo held sideways, and `--screen 382x580` as a folded one. Give it a page instead of a folder, such as `games/breakpane/original.html`, to check a second version.
 5. To give someone a folder they can host anywhere: `node pack.mjs games/<name> out/<name>`.
 
 `check.mjs` needs Node 22 and a Chromium browser started with `--remote-debugging-port=9222 --user-data-dir=<an empty folder>`. Give it a profile of its own; do not restart the person's everyday browser this way. It opens its own private tab and closes it.
@@ -55,7 +55,8 @@ Those files change as the library does. For anything you publish, use `pack.mjs`
 | `controls` | `[[what, 'mouse or keys', 'controller', 'phone'], ...]` for the title and pause cards. Without the last one, `mouse or arrows` becomes `tilt or drag` on a phone and `click` becomes `tap`. |
 | `page`, `ink`, `accent`, `card`, `font` | Colours around the panels, of words, of highlights, of cards; and the font. |
 | `depthStick` | `true` gives a controller's left stick to depth: forward goes away, back comes towards you, and the right stick steers. Good when all three directions matter, as in `coil`. Without it both sticks steer and the triggers do depth. |
-| `home` | A link back, shown under the pictures when not playing. |
+| `home` | Where Esc and the close button lead. Without it there is no close button, and Esc pauses. |
+| `other` | `{name, short, href}`: a second version of the same game, offered above the pictures when the game was opened over the front page. `short` is for a phone's narrow buttons. Breakpane has one. |
 | `lesson` | `false` skips the first-time eye lesson. Leave it on. |
 | `canvas`, `embed` | Draw into your own canvas. With `embed: true` there is no game loop or input: call `dw.render(scene, camera)` yourself. |
 
@@ -67,6 +68,7 @@ Those files change as the library does. For anything you publish, use `pack.mjs`
 | `reset()` | Put everything back for a new round. Also called once at the start, so the title has something behind it. |
 | `update(dt, input)` | Every frame while playing. `dt` is in seconds, never more than .05. |
 | `attract(dt)` | Optional. Every frame behind the title and game over cards. |
+| `draw(gl, eye, k)` | Optional. Paint one eye with your own WebGL 2, over whatever three.js drew. `eye` is that eye's camera: use its `matrixWorld` and `projectionMatrix`, and three's depth range, or the depth will be wrong. See `games/breakpane/original.js`. |
 | `state()` | For the checker: `{score, lives, ...}`. |
 | `bot(input)` | For the checker: a simple player. Return any of `{x, y, z, fire, alt, point: {x, y}}`. |
 
@@ -94,7 +96,13 @@ Those files change as the library does. For anything you publish, use `pack.mjs`
 | `tilting` | True while tipping a phone is steering. |
 | `key(code)`, `hit(code)` | Any other key, held or just pressed, by `KeyboardEvent.code`. |
 
-Taken by the library: `+ -` size, `, .` margin, `[ ]` depth, `X` crossed eyes, `F` flat, `M` sound, `H` lesson, `P` and `Esc` pause. On a controller: D-pad, bumpers, X, Menu, View.
+Taken by the library: `+ -` size, `, .` spacing, `[ ]` depth, `X` crossed eyes, `F` flat, `M` sound, `H` lesson, `P` pause, `Esc` close. On a controller: D-pad, bumpers, X, Menu, View.
+
+## The surface
+
+The pictures lie on a solid surface a little larger than they are, in the `page` colour. It follows them as they change size. The library puts the close button on it, and small notes for size and spacing, once under each picture so that relaxed eyes see a single one. A phone has no room to spare, so there the surface fills the screen.
+
+On the front page a game opens over the page (`site/modal.js`), at an address like `index.html#breakpane`. Any `<a class="game" href="games/<name>/">` there works that way. Clicks and the pointer count anywhere in the window, not just on the surface. During play the cursor hides over the surface and shows everywhere else.
 
 ## Phones
 
@@ -123,4 +131,4 @@ See `engines.html`. In short: `plane = 1.5 * nearest`, `gap = 0.092 * plane * (w
 
 ## Where things are
 
-`double-wide.js` the library · `glass.js` the glass · `check.mjs` the checker · `pack.mjs` makes a standalone copy · `start/` the smallest game · `games/` seven to read: `breakpane` (bat and ball), `rally` (a rival), `coil` (a grid, in three directions), `here-they-come` (waves), `rock-garden` (free flight, aiming ring), `deep-stack` (falling blocks), `bee-line` (things to catch and things to dodge, in a whole landscape; written by an agent from one sentence and this guide) · `engines/` Godot and Unity · `site/` the web pages.
+`double-wide.js` the library · `glass.js` the glass · `check.mjs` the checker · `pack.mjs` makes a standalone copy · `start/` the smallest game · `games/` seven to read: `breakpane` (bat and ball; `original.html` is Lantern Break, the older game it grew from, drawn with its own WebGL), `rally` (a rival), `coil` (a grid, in three directions), `here-they-come` (waves), `rock-garden` (free flight, aiming ring), `deep-stack` (falling blocks), `bee-line` (things to catch and things to dodge, in a whole landscape; written by an agent from one sentence and this guide) · `engines/` Godot and Unity · `site/` the web pages, and `site/modal.js`, which opens a game over the front page.

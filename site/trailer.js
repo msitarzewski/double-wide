@@ -24,5 +24,5 @@ export async function trailer(canvas, page) {
   for (let i = 0; i < 26; i++) { const s = kit.glow('#fff3cf', .16 + Math.random() * .2, .7); s.position.set((Math.random() - .5) * 34, 5 + Math.random() * 20, -34 - Math.random() * 20); scene.add(s); }
   let on = true, t = 0, last = performance.now(); new IntersectionObserver(e => { on = e[0].isIntersecting; }).observe(canvas); let mx = 0; addEventListener('pointermove', e => { mx = e.clientX / innerWidth - .5; });
   const draw = dt => { t += dt; home.rotation.y = dw.calm ? -.25 : Math.sin(t * .35) * .42 + mx * .3; rim.forEach((b, i) => { b.material.opacity = dw.calm ? .8 : (i + Math.floor(t * 5)) % 3 ? .95 : .25; }); bulbs.forEach((b, i) => { b.material.opacity = dw.calm ? .8 : .7 + .3 * Math.sin(t * 2 + i); }); kit.update(dt); dw.render(scene, camera); };
-  const loop = now => { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; if (on && !dw.frozen) draw(dt); }; requestAnimationFrame(loop); return Object.assign(dw, {draw});
+  const loop = now => { requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000); last = now; if (on && !dw.frozen && !document.querySelector('dialog[open]')) draw(dt); }; requestAnimationFrame(loop); return Object.assign(dw, {draw});
 }
