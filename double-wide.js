@@ -164,6 +164,7 @@ export class DoubleWide {
     const half = this._near * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * this.panel.w / this.panel.h, tall = half * this.panel.h / this.panel.w, safe = .93;   // the last few percent of each side are seen by one eye only
     const put = (l, order) => { const fit = Math.min(1, safe / l.w), w = l.w * fit, h = l.h * fit, room = Math.max(0, safe - w), x = l.align === 'left' ? l.x * safe + w : l.align === 'right' ? l.x * safe - w : l.x * safe; l.fit = fit; l.mesh.renderOrder = order; l.mesh.scale.set(w * 2 * half, h * 2 * half, 1); l.mesh.position.set(clamp(x, -room, room) * half, clamp(l.y * tall / half, -tall / half + h, tall / half - h) * half, -this._near); };
     let n = 0; for (const l of this._labels.values()) put(l, n++); if (this._card) put(this._card, 1000); const busy = !!this._card?.mesh.visible; for (const l of this._labels.values()) l.mesh.visible = this.game ? !/lesson|title/.test(this.state) && (!busy || Math.abs(l.y) >= .6) : true;   // a board covers the middle, so words there step aside
+    this._discs?.forEach(d => { d.visible &&= this.state === 'lesson'; });   // there is more than one way out of the lesson, and none of them may leave its discs behind
   }
   _board() {
     const o = this.o, dev = this.input.device, touch = dev === 'touch', told = touch ? o.controls.map(c => [c[0], c[3] ?? this._byHand(c[1])]).filter(c => c[1]) : o.controls, small = HAND && !this.view.flat && this.panel.w / this.panel.dpr < 190, go = {pad: 'A', touch: 'Tap'}[dev] || 'Click or space'; let b = null;
@@ -192,7 +193,7 @@ export class DoubleWide {
     const x = i.x, y = i.y; if (i.device === 'touch') { L.pick = -1; if (go && i.spot) { const q = i.spot, near = SPOTS.map(([a, b]) => Math.hypot(q.x - a, q.y - b)), k = near.indexOf(Math.min(...near)); if (near[k] < .42) L.pick = k; } } else if (Math.hypot(x, y) > .3) L.pick = Math.abs(x) > Math.abs(y) ? (x < 0 ? 0 : 1) : y > 0 ? 2 : 3;
     this._discs.forEach((d, k) => { d.visible = true; const z = L.z[k], f = z / this._near, s = this._near * Math.tan(THREE.MathUtils.degToRad(this.game.camera.fov / 2)) * this.panel.w / this.panel.h, at = SPOTS[k]; d.position.set(at[0] * s * f, at[1] * s * f, -z); d.scale.setScalar(s * f * .19); d.children[1].visible = L.pick === k; });
     if (!go || L.pick < 0) return;
-    if (L.pick === L.near) { L.right++; L.say = L.right < 2 ? 'Yes. Once more to be sure.' : ''; if (L.right >= 2) { this.view.learned = true; this._keep(); this._discs.forEach(d => { d.visible = false; }); this.state = 'title'; this._since = 0; this.sfx('bell'); return; } this.sfx('glass'); }
+    if (L.pick === L.near) { L.right++; L.say = L.right < 2 ? 'Yes. Once more to be sure.' : ''; if (L.right >= 2) { this.view.learned = true; this._keep(); this.state = 'title'; this._since = 0; this.sfx('bell'); return; } this.sfx('glass'); }
     else if (L.pick === L.far) { this.view.crossed = !this.view.crossed; L.right = 0; L.say = this.view.crossed ? 'You cross your eyes. Fine! Again.' : 'Eyes relaxed now. Again.'; this.sfx('wood'); }
     else { L.wrong++; L.right = 0; L.say = L.wrong > 1 ? (i.device === 'touch' ? 'Not yet. Pinch it smaller, or go Flat.' : 'Not yet. Try −, or F to play flat.') : 'Not that one. Look again.'; this.sfx('thud'); }
     this._deal();
